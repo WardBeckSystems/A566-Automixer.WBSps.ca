@@ -37,7 +37,7 @@ export class A566View {
       if (r) this.send(r, false);
     });
     this.el.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('input[data-am]')) this.held = true; });
-    window.addEventListener('pointerup', () => { if (this.held) { this.held = false; this.render(); } });
+    for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, () => { if (this.held) { this.held = false; this.render(); } });
     this.el.addEventListener('dblclick', (e) => {
       const r = (e.target as HTMLElement).closest<HTMLInputElement>('input[data-am]');
       if (!r) return;
