@@ -80,7 +80,8 @@ fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
         });
     }
     if parts.is_empty() {
-        return Some(h.step(format!("A566 BUS {}: no input", bus + 1)));
+        // No input on the bus: it waits for one by design (idle on the signal map, XTM #25).
+        return Some(h.step(format!("A566 BUS {}: no input", bus + 1)).idle());
     }
     let out = st["buses"][bus]["out_db"].as_f64().unwrap_or(0.0);
     Some(h.step(parts.join("; ")).step(format!(
