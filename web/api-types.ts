@@ -17,6 +17,10 @@ export interface A566 {
   hold: boolean;
   /** NOM of each automixer A, B, C: the number of open microphones the mix is equal to. */
   nom: Record<string, number>;
+  /** GATED (true) or gain SHARING (false), for each group A, B, C (XTM#132). */
+  gated: Record<string, boolean>;
+  /** GATED: OFF ATTENUATION, dB (−80 … 0), how far a closed mic goes down. */
+  gate_off_db: number;
   buses: Bus[];
   /** The last error ("" for none). */
   error: string;
@@ -102,4 +106,8 @@ export interface RackSet {
   bus?: number;
   /** OUTPUT, dB (−80 = OFF … +10). It needs `bus`. */
   out_db?: number;
+  /** GATED (true) or SHARING (false), by group letter: {"A": true} (XTM#132). */
+  gated?: Record<string, boolean>;
+  /** GATED: OFF ATTENUATION, dB (−80 … 0). */
+  gate_off_db?: number;
 }
