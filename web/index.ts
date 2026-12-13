@@ -65,6 +65,8 @@ export class A566View {
       if (k === 'chon') a566.set({ ch: n, mute: !c.mute });
       else if (k.startsWith('bus')) { const buses = [...c.buses]; buses[+k.slice(3) - 1] = !buses[+k.slice(3) - 1]; a566.set({ ch: n, buses }); }
       else if (k === 'auto') a566.set({ ch: n, [k]: !c[k] });
+      // GATE sets GATED or SHARING for the module's whole group (XTM#132)
+      else if (k === 'gated' && c.group !== 'X') { a566.s.gated[c.group] = !a566.s.gated[c.group]; a566.set({ gated: { [c.group]: a566.s.gated[c.group]! } }); }
       this.render();
     });
     return this;

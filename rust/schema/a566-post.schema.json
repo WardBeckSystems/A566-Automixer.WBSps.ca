@@ -120,6 +120,18 @@
           "description": "OUTPUT, dB (−80 = OFF … +10). It needs `bus`.",
           "type": "number",
           "format": "double"
+        },
+        "gated": {
+          "description": "GATED (true) or SHARING (false), by group letter: {\"A\": true} (XTM#132).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "gate_off_db": {
+          "description": "GATED: OFF ATTENUATION, dB (−80 … 0).",
+          "type": "number",
+          "format": "double"
         }
       }
     }

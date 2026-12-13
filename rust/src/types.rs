@@ -79,6 +79,10 @@ pub struct A566 {
     pub hold: bool,
     /// NOM of each automixer A, B, C: the number of open microphones the mix is equal to.
     pub nom: BTreeMap<String, f64>,
+    /// GATED (true) or gain SHARING (false), for each group A, B, C (XTM#132).
+    pub gated: BTreeMap<String, bool>,
+    /// GATED: OFF ATTENUATION, dB (−80 … 0), how far a closed mic goes down.
+    pub gate_off_db: f64,
     pub buses: Vec<Bus>,
     /// The last error ("" for none).
     pub error: String,

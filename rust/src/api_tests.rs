@@ -32,7 +32,9 @@ fn json_before(r: &Rack) -> Value {
     let buses: Vec<Value> = (0..BUSES)
         .map(|j| json!({"flow": bus_flow(j), "out_db": r.out_db[j], "dbfs": db(r.out_peak[j].first().copied().unwrap_or(0.0))}))
         .collect();
-    json!({"channels": channels, "hold": r.hold, "nom": nom, "buses": buses, "error": r.error})
+    // GATED by group and OFF ATTENUATION came after (XTM#132): the face reads them beside NOM.
+    let gated: Map<String, Value> = (0..DUCKER).map(|g| (GROUPS[g].to_string(), json!(r.gated[g]))).collect();
+    json!({"channels": channels, "hold": r.hold, "nom": nom, "gated": gated, "gate_off_db": r.gate_off_db, "buses": buses, "error": r.error})
 }
 
 /// Checks that the typed reply is the same JSON text (keys, order, numbers) as before, for a new rack and a changed one.
@@ -101,7 +103,8 @@ fn typed_bodies_parse_back() {
     let bodies = [
         A566Post::Ch(AmChSet { ch: 8, flow: Some("wbs-test".into()), sens_db: Some(-3.5), weight_db: Some(6.0), focus: Some(0.75), mute: Some(true), auto: Some(false), group: Some(types::Group::X), duck_db: Some(-20.0), buses: Some(BusesSet::All(vec![false, true, true, false])) }),
         A566Post::Ch(AmChSet { ch: 1, buses: Some(BusesSet::Some([("3".to_string(), true)].into_iter().collect())), ..Default::default() }),
-        A566Post::Rack(RackSet { hold: Some(false), bus: Some(2), out_db: Some(-12.0) }),
+        A566Post::Rack(RackSet { hold: Some(false), bus: Some(2), out_db: Some(-12.0), ..Default::default() }),
+        A566Post::Rack(RackSet { gated: Some([("A".to_string(), true), ("C".to_string(), false)].into_iter().collect()), gate_off_db: Some(-20.0), ..Default::default() }),
         A566Post::Rack(RackSet { hold: Some(true), ..Default::default() }),
     ];
     for b in bodies {
@@ -126,6 +129,12 @@ fn parse_is_loose_and_whole() {
     assert_eq!(p(json!({"out_db": -3})), Err("out_db needs its bus (1 … 4)".into()));
     // Before, HOLD changed and then the missing bus failed: now the body fails whole.
     assert!(p(json!({"hold": false, "out_db": -3})).is_err());
+    // GATED by group letter (XTM#132): A … C only; OFF ATTENUATION clamped to −80 … 0.
+    assert_eq!(p(json!({"gated": {"X": true}})), Err("gated: the groups are A, B and C".into()));
+    let mut g = Rack::new();
+    apply(&mut g, p(json!({"gated": {" b ": 1}, "gate_off_db": 5})).unwrap());
+    assert_eq!((g.gated, g.gate_off_db), ([false, true, false], 0.0));
+    assert_eq!(reply(&g).gated.get("B"), Some(&true));
     let mut r = Rack::new();
     apply(&mut r, p(json!({"ch": 5, "buses": {"2": "on"}, "group": "x"})).unwrap());
     assert_eq!((r.inputs[4].buses, r.inputs[4].group), ([true, true, false, false], 3), "BUS 2 added, BUS 1 kept");

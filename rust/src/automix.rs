@@ -1,5 +1,17 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The automatic mixer: gain sharing (Dugan), DIALOG, FOCUS, the ducker and the bus assigns, one block at a time.
+//! The automatic mixer: gain sharing (Dugan) or GATED, DIALOG, FOCUS, the ducker and the bus assigns, one block at a time.
+//!
+//! GATED (per group, XTM.WBSps.ca#132, the DSP audit of 2026-12-13: "panels and press conferences where mics should
+//! open and close clearly, last mic left on, NOM attenuation"): in place of the shares, each AUTO input of the group
+//! has a gate.
+//! - THRESHOLD: the voice band 9 dB over the input's own adaptive noise floor (the DIALOG detector). The gate's
+//!   detector holds that ratio (up to 20 dB over the threshold) for HOLD (0.5 s), then lets it fall (RELEASE
+//!   0.1 s: closed about 0.46 s after the hold).
+//! - The gate curve is the M467's soft S-curve: p = 1 / (1 + e^(−0.75·(dB over the threshold))). The gain goes
+//!   from OFF ATTENUATION (−15 dB by default, −80 … 0) at p = 0 to unity at p = 1.
+//! - NOM attenuation: every gain of the group × 1/√NOM, NOM being the number of open gates. That is
+//!   −10·log10(NOM) dB: two talkers open, each −3 dB, and the sum stays at the level of one open mic.
+//! - LAST MIC ON (with LAST MIC HOLD): when every gate of the group has closed, the last one opened stays open.
 //!
 //! Why a separate file: the mixer is pure signal processing, without the API, the threads or the files. The tests can
 //! run it on test signals. worker.rs calls `AutoMix::mix` for each block; lib.rs reads the shares, the gains and NOM.
@@ -36,6 +48,24 @@ const FLOOR_RISE_DB_S: f64 = 10.0;
 const FLOOR_MIN: f64 = 1e-9;
 /// The voice band (high-pass, low-pass), Hz.
 const VOICE_HZ: [f64; 2] = [200.0, 4000.0];
+/// GATED: the threshold, dB of voice band over the input's noise floor. Why: the same 9 dB as DIALOG.
+const GATE_OVER_DB: f64 = 9.0;
+/// GATED: the hold of the gate's detector after the voice falls under the threshold, s. Why: a gate must not chatter
+/// between words.
+const GATE_HOLD_S: f64 = 0.5;
+/// GATED: the release of the gate's detector after the hold (time constant), s. From its ceiling it closes in
+/// about 0.46 s.
+const GATE_REL_S: f64 = 0.1;
+/// GATED: the ceiling of the gate's detector, dB over the threshold. Why: a loud talker must not hold the gate
+/// open for seconds of release; 20 dB over, the curve is fully open (1 − 3·10⁻⁷).
+const GATE_CEIL_DB: f64 = 20.0;
+/// GATED: the attack of the gate's detector, s (the M467's 1 ms).
+const GATE_ATT_S: f64 = 0.001;
+/// GATED: the slope of the M467's S-curve, per dB over the threshold. Why: the same curve as the M467 gate.
+const GATE_CURVE: f64 = 0.75;
+/// GATED: OFF ATTENUATION, dB (min., max.) and its default. Why: a closed mic is down, not out (the room stays).
+pub const GATE_OFF_RANGE: [f64; 2] = [-80.0, 0.0];
+pub const GATE_OFF_DB: f64 = -15.0;
 
 /// A second-order filter section (RBJ cookbook), direct form I.
 ///
@@ -139,6 +169,20 @@ pub struct AutoMix {
     duck_n: usize,
     duck_att: f64,
     duck_rel: f64,
+    /// GATED: the held voice-over-floor ratio of each input (power).
+    pub gate: [f64; INPUTS],
+    /// GATED: the samples left in each gate's hold.
+    gate_held: [usize; INPUTS],
+    /// GATED: the position of each gate on the M467 curve, 0 (closed) … 1 (open).
+    pub gate_p: [f64; INPUTS],
+    /// GATED: the last input opened in each group (LAST MIC ON).
+    pub last: [Option<usize>; DUCKER],
+    /// GATED: which groups were gated at the last block, and their open gates (NOM).
+    gated: [bool; DUCKER],
+    open_n: [usize; DUCKER],
+    gate_att: f64,
+    gate_rel: f64,
+    gate_hold_n: usize,
 }
 
 /// The settings of each input that the automixer uses.
@@ -154,12 +198,16 @@ pub struct Setup {
     pub group: [usize; INPUTS],
     pub duck_db: [f64; INPUTS],
     pub assign: [[bool; BUSES]; INPUTS],
+    /// GATED (true) or gain SHARING (false), for each group A … C.
+    pub gated: [bool; DUCKER],
+    /// GATED: OFF ATTENUATION, dB.
+    pub gate_off_db: f64,
 }
 
 /// Each input: weight 0 dB, FOCUS 50 %, AUTO, group A, DUCK −15 dB, on BUS 1. Why: the tests start from it.
 impl Default for Setup {
     fn default() -> Setup {
-        Setup { w: [1.0; INPUTS], focus: [0.5; INPUTS], mode: [Mode::Auto; INPUTS], group: [0; INPUTS], duck_db: [-15.0; INPUTS], assign: [[true, false, false, false]; INPUTS] }
+        Setup { w: [1.0; INPUTS], focus: [0.5; INPUTS], mode: [Mode::Auto; INPUTS], group: [0; INPUTS], duck_db: [-15.0; INPUTS], assign: [[true, false, false, false]; INPUTS], gated: [false; DUCKER], gate_off_db: GATE_OFF_DB }
     }
 }
 
@@ -194,6 +242,15 @@ impl AutoMix {
             ramp: 1.0 - (-1.0 / (RAMP_S * r)).exp(),
             rise: 10f64.powf(FLOOR_RISE_DB_S / 10.0 / r),
             hang_n: (DIALOG_HOLD_S * r) as usize,
+            gate: [0.0; INPUTS],
+            gate_held: [0; INPUTS],
+            gate_p: [0.0; INPUTS],
+            last: [None; DUCKER],
+            gated: [false; DUCKER],
+            open_n: [0; DUCKER],
+            gate_att: 1.0 - (-1.0 / (GATE_ATT_S * r)).exp(),
+            gate_rel: (-1.0 / (GATE_REL_S * r)).exp(),
+            gate_hold_n: (GATE_HOLD_S * r) as usize,
         }
     }
 
@@ -202,10 +259,23 @@ impl AutoMix {
     ///
     /// Why: each group of AUTO inputs shares one open microphone. Other inputs get no share.
     pub fn shares(&mut self, w: &[f64; INPUTS], mode: &[Mode; INPUTS], group: &[usize; INPUTS], open: &[bool; INPUTS], hold: bool) {
+        self.gates(&Setup { w: *w, mode: *mode, group: *group, ..Setup::default() }, open, hold);
+    }
+
+    /// Calculates the target gain of each AUTO input: its share (SHARING groups) or its gate (GATED groups).
+    ///
+    /// Why: `mix` calls it each 16 samples with the whole setup; `shares` is the SHARING-only entry of the tests.
+    fn gates(&mut self, su: &Setup, open: &[bool; INPUTS], hold: bool) {
+        let (w, mode, group) = (&su.w, &su.mode, &su.group);
         let mut s = self.share;
+        self.gated = su.gated;
         for g in 0..DUCKER {
             let auto: Vec<usize> = (0..INPUTS).filter(|&i| group[i] == g && mode[i] == Mode::Auto && open[i]).collect();
-            self.group_shares(&auto, w, hold, &mut s);
+            if su.gated[g] {
+                self.gated_shares(g, &auto, su.gate_off_db, hold, &mut s);
+            } else {
+                self.group_shares(&auto, w, hold, &mut s);
+            }
         }
         for i in 0..INPUTS {
             if group[i] >= DUCKER || mode[i] != Mode::Auto || !open[i] {
@@ -245,6 +315,29 @@ impl AutoMix {
         }
     }
 
+    /// Calculates the gains of one GATED group `g` into `s`: each gate on the M467 curve between OFF ATTENUATION and
+    /// unity, LAST MIC ON, all × 1/√NOM.
+    ///
+    /// Why: a gated automixer opens and closes mics clearly; NOM keeps the sum at the level of one open mic.
+    fn gated_shares(&mut self, g: usize, auto: &[usize], off_db: f64, hold: bool, s: &mut [f64; INPUTS]) {
+        let off = db_gain(off_db.clamp(GATE_OFF_RANGE[0], GATE_OFF_RANGE[1]));
+        let open: Vec<usize> = auto.iter().copied().filter(|&i| self.gate_p[i] > 0.5).collect();
+        if let Some(&loudest) = open.iter().max_by(|&&a, &&b| self.gate[a].total_cmp(&self.gate[b])) {
+            if self.last[g].is_none_or(|l| !open.contains(&l)) {
+                self.last[g] = Some(loudest);
+            }
+        }
+        // LAST MIC ON: nobody open, the last one opened (still an AUTO input of the group) stays fully open.
+        let keep = if open.is_empty() && hold { self.last[g].filter(|l| auto.contains(l)) } else { None };
+        let nom = (open.len() + keep.is_some() as usize).max(1);
+        self.open_n[g] = open.len() + keep.is_some() as usize;
+        let k = 1.0 / (nom as f64).sqrt();
+        for &i in auto {
+            let p = if Some(i) == keep { 1.0 } else { self.gate_p[i] };
+            s[i] = (off + (1.0 - off) * p) * k;
+        }
+    }
+
     /// Tells if a person talks into input `i` now (DIALOG). Why: the lamp, the devices and the ducker use it.
     pub fn dialog(&self, i: usize) -> bool {
         self.hang[i] > 0
@@ -278,14 +371,19 @@ impl AutoMix {
                     } else if self.hang[i] > 0 {
                         self.hang[i] -= 1;
                     }
+                    if su.group[i] < DUCKER && su.gated[su.group[i]] {
+                        self.gate_detect(i);
+                    }
                 } else {
                     self.env[i] = 0.0;
                     self.voice[i] = 0.0;
                     self.hang[i] = 0;
+                    self.gate[i] = 0.0;
+                    self.gate_p[i] = 0.0;
                 }
             }
             if t % 16 == 0 {
-                self.shares(&su.w, mode, &su.group, &open, hold);
+                self.gates(su, &open, hold);
             }
             // The DUCKER goes down while a person in A, B or C talks (and is not muted). It stays down DUCK_HOLD_S after.
             if (0..INPUTS).any(|i| su.group[i] < DUCKER && mode[i] != Mode::Off && self.hang[i] > 0) {
@@ -324,11 +422,35 @@ impl AutoMix {
         }
     }
 
+    /// Runs the gate detector of input `i` for one sample: the voice-over-floor ratio with attack, HOLD and RELEASE,
+    /// and its place on the M467 curve.
+    ///
+    /// Why: GATED groups open and close their mics on it.
+    fn gate_detect(&mut self, i: usize) {
+        let ceil = 10f64.powf((GATE_OVER_DB + GATE_CEIL_DB) / 10.0);
+        let r = if self.voice[i] > DIALOG_MIN { (self.voice[i] / self.floor[i].max(FLOOR_MIN)).min(ceil) } else { 0.0 };
+        if r > self.gate[i] {
+            self.gate[i] += (r - self.gate[i]) * self.gate_att;
+        } else if self.gate_held[i] > 0 {
+            self.gate_held[i] -= 1;
+        } else {
+            self.gate[i] *= self.gate_rel;
+        }
+        if r >= DIALOG_OVER {
+            self.gate_held[i] = self.gate_hold_n;
+        }
+        let over = if self.gate[i] > 1e-12 { 10.0 * self.gate[i].log10() - GATE_OVER_DB } else { -120.0 };
+        self.gate_p[i] = 1.0 / (1.0 + (-GATE_CURVE * over).exp());
+    }
+
     /// Gives NOM of group `g`: the number of open microphones that its mix is equal to, 1 / Σ share² (0 with no open
     /// AUTO input).
     ///
     /// Why: GET /api/a566 shows it for each group.
     pub fn nom(&self, group: &[usize; INPUTS], g: usize) -> f64 {
+        if self.gated.get(g).copied().unwrap_or(false) {
+            return self.open_n[g] as f64;
+        }
         let q: f64 = (0..INPUTS).filter(|&i| group[i] == g).map(|i| self.share[i] * self.share[i]).sum();
         if q > 0.0 { 1.0 / q } else { 0.0 }
     }
@@ -498,5 +620,49 @@ mod tests {
             m.mix(&quiet, &su, true, &mut b);
         }
         assert!(m.duck[7] > 0.9, "back up after the hold: {}", m.duck[7]);
+    }
+    /// GATED (XTM#132), known answers: one talker open at unity and a quiet mic at OFF ATTENUATION (−15 dB); two
+    /// talkers open at −3.01 dB each (NOM 2: −10·log10 2); silence after leaves the last mic opened at unity (LAST
+    /// MIC ON, NOM 1) and the others at −15 dB; with HOLD off every mic goes to −15 dB.
+    #[test]
+    fn gated_opens_talkers_with_nom_attenuation_and_leaves_the_last_mic_on() {
+        let r = RATE as f64;
+        let sine = |hz: f64, a: f64, n: usize| -> Vec<f64> { (0..n).map(|i| a * (2.0 * std::f64::consts::PI * hz * i as f64 / r).sin()).collect() };
+        let su = Setup { gated: [true, false, false], ..Setup::default() };
+        let db = |g: f64| 20.0 * g.log10();
+        let run = |m: &mut AutoMix, x: &[Vec<f64>], hold: bool| {
+            let n = x.iter().map(Vec::len).max().unwrap_or(0);
+            let mut b = vec![vec![0.0; n]; BUSES];
+            m.mix(x, &su, hold, &mut b);
+        };
+        let mut x: Vec<Vec<f64>> = (0..INPUTS).map(|_| Vec::new()).collect();
+        // HOST talks, SIDEKICK is a quiet open mic (digital silence: no voice over its floor).
+        x[0] = sine(1000.0, 0.3, 24000);
+        x[1] = vec![0.0; 24000];
+        let mut m = AutoMix::default();
+        run(&mut m, &x, true);
+        assert!(db(m.gain[0]).abs() < 0.01, "one talker: unity: {}", db(m.gain[0]));
+        assert!((db(m.gain[1]) + 15.0).abs() < 0.01, "a closed mic at OFF ATTENUATION: {}", db(m.gain[1]));
+        assert_eq!(m.nom(&su.group, 0), 1.0);
+        // Both talk: each −3.01 dB.
+        x[1] = sine(700.0, 0.3, 24000);
+        let mut m = AutoMix::default();
+        run(&mut m, &x, true);
+        assert!((db(m.gain[0]) + 3.0103).abs() < 0.01 && (db(m.gain[1]) + 3.0103).abs() < 0.01, "two open: −3 dB each: {} {}", db(m.gain[0]), db(m.gain[1]));
+        assert_eq!(m.nom(&su.group, 0), 2.0, "NOM 2");
+        // HOST stops first, SIDEKICK goes on: SIDEKICK is the last opened; then silence.
+        x[0] = vec![0.0; 72000];
+        x[1] = sine(700.0, 0.3, 72000);
+        run(&mut m, &x, true);
+        assert_eq!(m.last[0], Some(1), "HOST's gate closed after its hold: SIDEKICK is the last open");
+        let quiet: Vec<Vec<f64>> = (0..INPUTS).map(|i| if i < 2 { vec![0.0; 96000] } else { Vec::new() }).collect();
+        let mut off = m.clone();
+        run(&mut m, &quiet, true);
+        assert!(m.gate_p[1] < 0.01, "the gate itself has closed");
+        assert!(db(m.gain[1]).abs() < 0.01, "LAST MIC ON: SIDEKICK stays at unity: {}", db(m.gain[1]));
+        assert!((db(m.gain[0]) + 15.0).abs() < 0.01, "HOST down at OFF ATTENUATION");
+        assert_eq!(m.nom(&su.group, 0), 1.0);
+        run(&mut off, &quiet, false);
+        assert!((db(off.gain[1]) + 15.0).abs() < 0.01, "HOLD off: every mic closes: {}", db(off.gain[1]));
     }
 }

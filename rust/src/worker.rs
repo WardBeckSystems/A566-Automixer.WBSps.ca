@@ -172,7 +172,7 @@ pub(crate) fn worker() {
         let mut mixed = vec![vec![0.0; n]; BUSES];
         {
             let mut r = lock(rack());
-            let Rack { inputs, mix, hold, out_db, out_peak, .. } = &mut *r;
+            let Rack { inputs, mix, hold, out_db, out_peak, gated, gate_off_db, .. } = &mut *r;
             // SENSITIVITY, ramped across the block. The meter of each input reads after it.
             let x: Vec<Vec<f64>> = raw
                 .into_iter()
@@ -196,6 +196,8 @@ pub(crate) fn worker() {
                 group: std::array::from_fn(|i| inputs[i].group.min(DUCKER)),
                 duck_db: std::array::from_fn(|i| inputs[i].duck_db),
                 assign: std::array::from_fn(|i| inputs[i].buses),
+                gated: *gated,
+                gate_off_db: *gate_off_db,
             };
             mix.mix(&x, &su, *hold, &mut mixed);
             // The OUTPUT of each bus, ramped across the block.

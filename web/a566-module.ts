@@ -19,6 +19,11 @@
  * - AUTO: a red round button ("another red round button that says AUTO"). In = in the automix. Out = removed from the
  *   automix, straight through.
  *
+ * - GATE: a square amber lamp key, lit = the module's group is GATED (XTM.WBSps.ca#132: "panels and press conferences
+ *   where mics should open and close clearly, last mic left on, NOM attenuation"): each mic opens on its own gate,
+ *   a closed mic sits at OFF ATTENUATION, every gain × 1/√NOM, and the last mic stays on. Out = gain SHARING. The key
+ *   sets the whole group (every module of the group lights with it). A DUCKER has none.
+ *
  * The GROUP key (A · B · C, X the DUCKER) is not on the face now. The TAP keeps the group in its saved state.
  */
 
@@ -64,9 +69,22 @@ const knob = (k: string, rot: number, min: number, max: number, step: number, v:
     <input type="range" class="wr-mix-pan" data-am="${k}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${esc(label)}" title="${esc(title)}"${off()}></div>
     <span class="am-lbl">${label}</span></div>`;
 
-/** Gives a square lamp key. No module uses it now: the keys are WINK keys and round buttons (2026-12-09). */
+/** Gives a square lamp key. Why: GATE (XTM#132); the other keys are WINK keys and round buttons (2026-12-09). */
 const key = (k: string, lit: boolean, colour: string, label: string, title: string) =>
   `<button type="button" class="am-key ir-led ir-led-sq ir-led-${colour}${lit ? ' lit' : ''}" data-am-key="${k}" aria-pressed="${lit}" title="${esc(title)}"${off()}><b>${label}</b></button>`;
+
+/**
+ * Gives the GATE key of input `c`: lit when its group is GATED. A DUCKER (X) has none.
+ *
+ * Why: GATED or SHARING is set for a whole group (XTM#132); each module shows its own group's mode.
+ */
+function gate(c: AmCh): string {
+  if (c.group === 'X') return '';
+  const on = !!a566.s.gated[c.group];
+  return key('gated', on, 'amber', 'GATE', on
+    ? `GATE lit: group ${c.group} is GATED: each mic opens on its own gate (9 dB over its noise), a closed mic sits at ${a566.s.gate_off_db} dB, every gain × 1/√NOM, the last mic stays on. Press: back to gain SHARING`
+    : `GATE out: group ${c.group} shares the gain (one mic's worth among the talkers). Press: GATED, mics open and close clearly, last mic left on`);
+}
 
 /** Gives the HTML of module `n` (1 … 8) from the state. Why: index.ts draws the rack from these modules. */
 export function a566Html(n: number): string {
@@ -75,7 +93,7 @@ export function a566Html(n: number): string {
   return `<section class="wbs-mod am-mod${a566.online ? '' : ' ir-idle'}${c.mute ? ' am-muted' : ''}" data-am-mod="${n}" aria-label="${esc(`A566 ${c.name}`)}">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>A566</span></div>
     ${pick(c)}
-    <span class="am-dialog"><i class="ir-led ir-led-green" data-am-dialog title="DIALOG: someone talking into it (the voice band over the microphone's own noise)"></i><span class="am-lbl">DIALOG</span></span>
+    <span class="am-dialog"><i class="ir-led ir-led-green" data-am-dialog title="DIALOG: someone talking into it (the voice band over the microphone's own noise)"></i><span class="am-lbl">DIALOG</span>${gate(c)}</span>
     <div class="am-bars" title="the input (green) and REDUCTION (amber, from the top: how far the automixer has it down)">
       <i class="am-bar" data-am-bar><i></i></i>
       <i class="am-red" data-am-red><i></i></i>

@@ -12,6 +12,8 @@
 //! - `ducker`: HOST in A, REMOTE 2 (300 Hz, −10 dBFS) in X with a −20 dB dip, on BUS 1 and BUS 4;
 //! - `hold-on`, `hold-off`: HOST and SIDEKICK with only a faint room (300 Hz, −90 dBFS), LAST MIC HOLD on and off.
 //!   It shows in the silence after the impulse: HOLD keeps HOST open, HOLD off opens both at −6 dB.
+//! - `gated-two-talkers`, `gated-last-mic`: the same two, group A GATED (XTM#132): two open gates at −3 dB each
+//!   (NOM 2); with the faint room, LAST MIC ON keeps HOST open after the impulse, SIDEKICK at OFF ATTENUATION.
 //!
 //! A meant change of the sound: `WBS_GOLDEN_BLESS=1 cargo test -p wbs-a566 --test golden`, then commit the files.
 
@@ -36,7 +38,10 @@ fn cases() -> Vec<Case> {
     ducker.group[7] = DUCKER;
     ducker.duck_db[7] = -20.0;
     ducker.assign[7] = [true, false, false, true];
+    let gated = Setup { gated: [true, false, false], ..Setup::default() };
     vec![
+        Case { name: "gated-two-talkers", setup: gated.clone(), hold: true, others: vec![(1, 700.0, -20.0)], buses: vec![0] },
+        Case { name: "gated-last-mic", setup: gated, hold: true, others: vec![(1, 300.0, -90.0)], buses: vec![0] },
         Case { name: "two-talkers", setup: Setup::default(), hold: true, others: vec![(1, 700.0, -20.0)], buses: vec![0] },
         Case { name: "four-talkers", setup: Setup::default(), hold: true, others: vec![(1, 700.0, -20.0), (2, 500.0, -26.0), (3, 1300.0, -32.0)], buses: vec![0] },
         Case { name: "ducker", setup: ducker, hold: true, others: vec![(7, 300.0, -10.0)], buses: vec![0, 3] },

@@ -38,7 +38,7 @@ const fresh = (ch: number): AmCh => ({ ch, name: NAMES[ch - 1], flow: '', label:
 
 /** The state of the rack, its poll and its changes. Why: one client for the whole rack. */
 class A566Client {
-  s: A566 = { channels: [], hold: true, nom: {}, buses: [], error: '' };
+  s: A566 = { channels: [], hold: true, nom: {}, gated: {}, gate_off_db: -15, buses: [], error: '' };
   /** True when the last poll got an answer from the TAP. */
   online = false;
   /** Goes up by 1 at each new state. Why: the view paints only after a change. */
@@ -67,7 +67,7 @@ class A566Client {
     this.busy = true;
     try {
       const d: Partial<A566> = await (await fetch(`${DAEMON}/api/a566`, { cache: 'no-store' })).json();
-      this.s = { channels: d.channels ?? [], hold: d.hold ?? true, nom: d.nom ?? {}, buses: d.buses ?? [], error: d.error ?? '' };
+      this.s = { channels: d.channels ?? [], hold: d.hold ?? true, nom: d.nom ?? {}, gated: d.gated ?? {}, gate_off_db: d.gate_off_db ?? -15, buses: d.buses ?? [], error: d.error ?? '' };
       this.online = true;
       this.stamp++;
     } catch {
@@ -78,7 +78,7 @@ class A566Client {
       this.busy = false;
     }
     // Draw again only when a value other than the lamps and the bars changed.
-    const shape = JSON.stringify([this.s.channels.map((c) => [c.flow, c.label, c.mute, c.auto, c.group, c.buses]), this.s.error]);
+    const shape = JSON.stringify([this.s.channels.map((c) => [c.flow, c.label, c.mute, c.auto, c.group, c.buses]), this.s.gated, this.s.error]);
     if (shape !== this.shape) { this.shape = shape; this.emit(); }
   }
 

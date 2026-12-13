@@ -44,6 +44,10 @@
 //! stay where the last talker left them (LAST MIC HOLD, on by default). With HOLD off, they share out evenly. Each
 //! gain moves on a 2 ms ramp (no zipper noise).
 //!
+//! GATED (per group A … C, XTM.WBSps.ca#132): in place of the shares, a gate on each AUTO input (threshold 9 dB over
+//! its noise floor, hold 0.5 s, the M467 curve), OFF ATTENUATION for a closed mic, every gain × 1/√NOM, and LAST MIC
+//! ON with LAST MIC HOLD (automix.rs).
+//!
 //! NOM is the number of open microphones that the mix is equal to: 1 / Σ share² (1: one voice has all of it; N: all
 //! are equal).
 //!
@@ -52,10 +56,10 @@
 //!
 //! API:
 //! - GET  /api/a566: {channels: [{ch, name, flow, label, sens_db, weight_db, focus, mute, auto, group: "A"…"X",
-//!   duck_db, buses: [bool ×4], dialog, dbfs, gain_db}] ×8, hold, nom: {A, B, C}, buses: [{flow, out_db, dbfs}] ×4,
-//!   error}
+//!   duck_db, buses: [bool ×4], dialog, dbfs, gain_db}] ×8, hold, nom: {A, B, C}, gated: {A, B, C}, gate_off_db,
+//!   buses: [{flow, out_db, dbfs}] ×4, error}
 //! - POST /api/a566: {ch: 1…8, flow?, sens_db?, weight_db?, focus?, mute?, auto?, group?, duck_db?, buses?: [bool ×4]
-//!   | {"n": bool}}, or {bus: 1…4, out_db}, or {hold}
+//!   | {"n": bool}}, or {bus: 1…4, out_db}, or {hold}, or {gated: {"A": bool, …}}, or {gate_off_db}
 //!
 //! The Tap keeps the settings in a566.json beside the log. types.rs and body.rs are the typed reply and POST body:
 //! their JSON Schemas in schema/ give the XTM face its types (XTM.WBSps.ca#22).
@@ -68,7 +72,7 @@ mod plugin;
 mod store;
 pub mod types;
 mod worker;
-pub use automix::{out_gain, AutoMix, Biquad, Mode, Setup};
+pub use automix::{out_gain, AutoMix, Biquad, Mode, Setup, GATE_OFF_DB, GATE_OFF_RANGE};
 pub use plugin::plug;
 
 use serde_json::{json, Map, Value};
@@ -161,6 +165,10 @@ struct Rack {
     out_db: [f64; BUSES],
     out_peak: Vec<Vec<f32>>,
     outs: Vec<Arc<MxlFlow>>,
+    /// GATED (true) or SHARING, each group A … C.
+    gated: [bool; DUCKER],
+    /// GATED: OFF ATTENUATION, dB.
+    gate_off_db: f64,
     error: String,
 }
 
@@ -175,7 +183,7 @@ impl Rack {
     ///
     /// Why: `rack()` makes the one rack from it, and the tests make their own.
     fn new() -> Rack {
-        Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), error: String::new() }
+        Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), gated: [false; DUCKER], gate_off_db: GATE_OFF_DB, error: String::new() }
     }
 }
 
@@ -213,7 +221,8 @@ fn reply(r: &Rack) -> types::A566 {
     let buses = (0..BUSES)
         .map(|j| types::Bus { flow: bus_flow(j), out_db: r.out_db[j], dbfs: db(r.out_peak[j].first().copied().unwrap_or(0.0)) })
         .collect();
-    types::A566 { channels, hold: r.hold, nom, buses, error: r.error.clone() }
+    let gated = (0..DUCKER).map(|g| (GROUPS[g].to_string(), r.gated[g])).collect();
+    types::A566 { channels, hold: r.hold, nom, gated, gate_off_db: r.gate_off_db, buses, error: r.error.clone() }
 }
 
 /// Gives the devices of the A566 (GET /api/plugins): its eight inputs (HOST … REMOTE 2), then BUS 1 … 4.
@@ -312,6 +321,14 @@ fn apply(r: &mut Rack, b: body::A566Post) {
         body::A566Post::Rack(k) => {
             if let Some(h) = k.hold {
                 r.hold = h;
+            }
+            for (g, on) in k.gated.into_iter().flatten() {
+                if let Some(j) = GROUPS[..DUCKER].iter().position(|x| *x == g) {
+                    r.gated[j] = on;
+                }
+            }
+            if let Some(x) = k.gate_off_db {
+                r.gate_off_db = x;
             }
             if let (Some(x), Some(j)) = (k.out_db, k.bus) {
                 r.out_db[j - 1] = x;

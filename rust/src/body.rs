@@ -13,7 +13,7 @@
 //! The names of the structs are the names of the TypeScript types.
 
 use crate::types::Group;
-use crate::{bus_flow, BUSES, DUCK_RANGE, GROUPS, INPUTS, NAMES, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
+use crate::{bus_flow, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_RANGE, GROUPS, INPUTS, NAMES, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -72,6 +72,12 @@ pub struct RackSet {
     /// OUTPUT, dB (−80 = OFF … +10). It needs `bus`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub out_db: Option<f64>,
+    /// GATED (true) or SHARING (false), by group letter: {"A": true} (XTM#132).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gated: Option<BTreeMap<String, bool>>,
+    /// GATED: OFF ATTENUATION, dB (−80 … 0).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gate_off_db: Option<f64>,
 }
 
 /// The POST /api/a566 body: one input (with `ch`), or the rack. Why: `post` applies one of them.
@@ -145,5 +151,21 @@ pub fn parse(d: &Map<String, Value>) -> Result<A566Post, String> {
     if out_db.is_some() && bus.is_none() {
         return Err("out_db needs its bus (1 … 4)".into());
     }
-    Ok(A566Post::Rack(RackSet { hold: d.get("hold").map(wbs_pyshim::truthy), bus, out_db }))
+    let gated = match d.get("gated") {
+        None => None,
+        Some(v) => {
+            let o = v.as_object().ok_or("gated must be {\"A\": bool, …}")?;
+            let mut m = BTreeMap::new();
+            for (g, x) in o {
+                let g = g.trim().to_ascii_uppercase();
+                if !GROUPS[..DUCKER].contains(&g.as_str()) {
+                    return Err("gated: the groups are A, B and C".into());
+                }
+                m.insert(g, wbs_pyshim::truthy(x));
+            }
+            Some(m)
+        }
+    };
+    let gate_off_db = num(d, "gate_off_db", GATE_OFF_RANGE)?;
+    Ok(A566Post::Rack(RackSet { hold: d.get("hold").map(wbs_pyshim::truthy), bus, out_db, gated, gate_off_db }))
 }

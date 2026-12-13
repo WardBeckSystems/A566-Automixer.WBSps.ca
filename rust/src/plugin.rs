@@ -75,7 +75,11 @@ fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
             if group == "X" {
                 format!("{name}: SENSITIVITY {sens:+.1} dB, DUCKER {:+.1} dB under speech", c["duck_db"].as_f64().unwrap_or(0.0))
             } else {
-                format!("{name}: SENSITIVITY {sens:+.1} dB, AUTO group {group} weight {:+.1} dB", c["weight_db"].as_f64().unwrap_or(0.0))
+                if st["gated"][group].as_bool().unwrap_or(false) {
+                    format!("{name}: SENSITIVITY {sens:+.1} dB, AUTO group {group} GATED (OFF {:+.1} dB, ÷√NOM)", st["gate_off_db"].as_f64().unwrap_or(-15.0))
+                } else {
+                    format!("{name}: SENSITIVITY {sens:+.1} dB, AUTO group {group} weight {:+.1} dB", c["weight_db"].as_f64().unwrap_or(0.0))
+                }
             }
         });
     }
@@ -85,7 +89,7 @@ fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
     }
     let out = st["buses"][bus]["out_db"].as_f64().unwrap_or(0.0);
     Some(h.step(parts.join("; ")).step(format!(
-        "Gain-shared per group (gᵢ = wᵢLᵢ / ΣwL{}), OUTPUT {}, onto A566 BUS {}",
+        "Gain-shared (gᵢ = wᵢLᵢ / ΣwL) or gated per group{}, OUTPUT {}, onto A566 BUS {}",
         if st["hold"].as_bool().unwrap_or(true) { ", LAST MIC HOLD" } else { "" },
         if out <= crate::OUT_RANGE[0] { "OFF".to_string() } else { format!("{out:+.1} dB") },
         bus + 1
@@ -101,6 +105,11 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
     const M: &str = "a566";
     const A: &str = "/api/a566";
     let mut v = vec![Param::boolean(M, "a566/hold", "A566 · HOLD").read(A, "/hold").write(A, r#"{"hold": $v}"#).on_air()];
+    // GATED or SHARING, each group A … C, and the OFF ATTENUATION of a closed mic (XTM#132)
+    for g in &crate::GROUPS[..crate::DUCKER] {
+        v.push(Param::boolean(M, format!("a566/group/{g}/gated"), format!("A566 GROUP {g} · GATED")).read(A, format!("/gated/{g}")).write(A, format!(r#"{{"gated": {{"{g}": $v}}}}"#)).on_air());
+    }
+    v.push(Param::number(M, "a566/gate_off", "A566 · OFF ATTENUATION", crate::GATE_OFF_RANGE[0], crate::GATE_OFF_RANGE[1], "dB", 0.5).read(A, "/gate_off_db").write(A, r#"{"gate_off_db": $v}"#));
     for (i, name) in crate::NAMES.iter().enumerate() {
         let n = i + 1;
         let (p, l, r) = (format!("a566/{n}"), format!("A566 {name}"), format!("/channels/{i}"));

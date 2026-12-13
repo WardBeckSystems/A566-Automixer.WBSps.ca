@@ -7,6 +7,8 @@
 .am-lbl { font: 800 0.6rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.04em; color: var(--wbs-ink, #e6eaee); text-align: center; }
 .am-dialog { display: flex; align-items: center; gap: 5px; }
 .am-dialog .ir-led { width: 12px; height: 12px; }
+/* GATE (XTM#132): a small square amber lamp key beside DIALOG, lit = the group is GATED */
+.am-dialog .am-key { width: 34px; height: 16px; margin-left: 4px; }
 .am-bars { flex: 1 1 auto; min-height: 40px; display: flex; gap: 4px; justify-content: center; }
 .am-bar, .am-red { position: relative; display: block; width: 9px; background: #08090b; border-radius: 2px; overflow: hidden; box-shadow: inset 0 0 0 1px #000; }
 .am-bar { --lvl: 0; }

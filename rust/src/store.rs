@@ -4,7 +4,7 @@
 //! Why a separate file: the save and the restore are one job, apart from the API and the mixer. lib.rs calls `save`
 //! after each POST and `restore` from `start`.
 
-use crate::{rack, BUSES, DUCKER, DUCK_RANGE, GROUPS, INPUTS, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
+use crate::{rack, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_DB, GATE_OFF_RANGE, GROUPS, INPUTS, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use wbs_rackio::lock;
@@ -18,7 +18,7 @@ fn file() -> PathBuf {
 pub(crate) fn save() {
     let v = {
         let r = lock(rack());
-        json!({"hold": r.hold, "out_db": r.out_db,
+        json!({"hold": r.hold, "out_db": r.out_db, "gated": r.gated, "gate_off_db": r.gate_off_db,
             "channels": r.inputs.iter().map(|s| json!({"flow": s.flow, "sens_db": s.sens_db, "weight_db": s.weight_db, "focus": s.focus, "mute": s.mute, "auto": s.auto,
                 "group": GROUPS[s.group.min(DUCKER)], "duck_db": s.duck_db, "buses": s.buses})).collect::<Vec<_>>()})
     };
@@ -37,6 +37,13 @@ pub(crate) fn restore() {
     let Ok(v) = serde_json::from_str::<Value>(&text) else { return };
     let mut r = lock(rack());
     r.hold = v.get("hold").and_then(Value::as_bool).unwrap_or(true);
+    // GATED by group (XTM#132); a file from before it has none: every group SHARING.
+    if let Some(a) = v.get("gated").and_then(Value::as_array) {
+        for (g, x) in a.iter().take(DUCKER).enumerate() {
+            r.gated[g] = x.as_bool().unwrap_or(false);
+        }
+    }
+    r.gate_off_db = v.get("gate_off_db").and_then(Value::as_f64).unwrap_or(GATE_OFF_DB).clamp(GATE_OFF_RANGE[0], GATE_OFF_RANGE[1]);
     if let Some(a) = v.get("out_db").and_then(Value::as_array) {
         for (j, x) in a.iter().take(BUSES).enumerate() {
             r.out_db[j] = x.as_f64().unwrap_or(0.0).clamp(OUT_RANGE[0], OUT_RANGE[1]);
