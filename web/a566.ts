@@ -10,9 +10,10 @@
  */
 
 import { ShownTimer } from '../../src/modules/visible-loop';
+import { tapBase } from '../../src/core/tap-base';
 
 /** The address of the TAP. Why: the TAP does the mixing and keeps the state. */
-const DAEMON = 'http://localhost:8467';
+const DAEMON = tapBase();
 
 /** One input (one module) as GET /api/a566 gives it. Why: the module draws itself from it. */
 export interface AmCh {
