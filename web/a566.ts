@@ -15,24 +15,12 @@ import { tapBase } from '../../src/core/tap-base';
 /** The address of the TAP. Why: the TAP does the mixing and keeps the state. */
 const DAEMON = tapBase();
 
-/** One input (one module) as GET /api/a566 gives it. Why: the module draws itself from it. */
-export interface AmCh {
-  ch: number; name: string; flow: string; label: string; sens_db: number; weight_db: number;
-  /** FOCUS 0 … 1: the whole band … the voice band only. */
-  focus: number; mute: boolean;
-  /** In the automix (false: removed, straight through). */
-  auto: boolean;
-  /** A, B, C: its automixer. X: a ducker (it goes down by duck_db while a person in A … C talks). */
-  group: 'A' | 'B' | 'C' | 'X'; duck_db: number;
-  /** The mix assigns, BUS 1 … 4. */
-  buses: boolean[];
-  /** DIALOG: a person talks into it now. */
-  dialog: boolean; dbfs: number; gain_db: number;
-}
-/** One bus as GET /api/a566 gives it. */
-export interface Bus { flow: string; out_db: number; dbfs: number }
-/** The reply of GET /api/a566. */
-export interface A566 { channels: AmCh[]; hold: boolean; nom: Record<string, number>; buses: Bus[]; error: string }
+/**
+ * The types of GET and POST /api/a566 come from the Rust structs of the TAP (rust/src/types.rs and body.rs →
+ * tools/gen-types.mjs of the XTM → api-types.ts). A field renamed in Rust then fails the type check here (#22).
+ */
+export type { AmCh, Bus, Group, A566, A566Post, AmChSet, RackSet, BusesSet } from './api-types';
+import type { AmCh, A566, A566Post } from './api-types';
 
 /** The names of the eight modules, in rack order. Why: the same names as the TAP (lib.rs NAMES). */
 export const NAMES = ['HOST', 'SIDEKICK', 'GUEST 1', 'GUEST 2', 'GUEST 3', 'GUEST 4', 'REMOTE 1', 'REMOTE 2'];
@@ -78,7 +66,7 @@ class A566Client {
     if (this.busy) return;
     this.busy = true;
     try {
-      const d = await (await fetch(`${DAEMON}/api/a566`, { cache: 'no-store' })).json();
+      const d: Partial<A566> = await (await fetch(`${DAEMON}/api/a566`, { cache: 'no-store' })).json();
       this.s = { channels: d.channels ?? [], hold: d.hold ?? true, nom: d.nom ?? {}, buses: d.buses ?? [], error: d.error ?? '' };
       this.online = true;
       this.stamp++;
@@ -95,9 +83,9 @@ class A566Client {
   }
 
   /** Sends a change ({ch, …}) to the TAP, and shows it at once. Why: the face must not wait for the next poll. */
-  set(body: Record<string, unknown>): void {
+  set(body: A566Post): void {
     if (!this.online) return;
-    const c = this.s.channels.find((x) => x.ch === body.ch);
+    const c = 'ch' in body ? this.s.channels.find((x) => x.ch === body.ch) : undefined;
     if (c) Object.assign(c, body);
     this.stamp++;
     void fetch(`${DAEMON}/api/a566`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
