@@ -80,6 +80,9 @@ The Tap keeps the settings in `a566.json` beside its log. The parameters `a566/<
 | `web/a566.css` | The styles of the face |
 | `web/auto-dark.svg`, `web/auto-lit.svg` | The art of the AUTO button |
 | `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
+| `test/golden/` | The snapshots of the face for `tools/module-test.mjs --golden` (one file per view) |
+| `rust/tests/golden.rs` | The golden-file test of the sound (see [TEST.md](TEST.md)) |
+| `rust/tests/golden/` | The stored responses of `golden.rs` (one file per case) |
 
 The XTM mounts `web/` as `A566.WBSps.ca/`, and the Tap mounts the repo as `modules/A566.WBSps.ca/`. The face imports
 the Elma knob through the XTM shell (`src/modules/elma-knob.ts`), not from WebRouter.
