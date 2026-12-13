@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A566Post",
+  "description": "The POST /api/a566 body: one input (with `ch`), or the rack. Why: `post` applies one of them.",
+  "anyOf": [
+    {
+      "$ref": "#/definitions/AmChSet"
+    },
+    {
+      "$ref": "#/definitions/RackSet"
+    }
+  ],
+  "definitions": {
+    "AmChSet": {
+      "description": "A change to one input: `ch` and the keys that change. Why: the knobs, keys and pick of a module send it.",
+      "type": "object",
+      "required": [
+        "ch"
+      ],
+      "properties": {
+        "ch": {
+          "description": "The input, 1 … 8.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "flow": {
+          "description": "The MXL flow (\"\" for none). It cannot be a bus of the rack.",
+          "type": "string"
+        },
+        "sens_db": {
+          "description": "SENSITIVITY, dB (−20 … +20).",
+          "type": "number",
+          "format": "double"
+        },
+        "weight_db": {
+          "description": "WEIGHT, dB (−20 … +10).",
+          "type": "number",
+          "format": "double"
+        },
+        "focus": {
+          "description": "FOCUS, 0 … 1.",
+          "type": "number",
+          "format": "double"
+        },
+        "mute": {
+          "type": "boolean"
+        },
+        "auto": {
+          "description": "In the automix.",
+          "type": "boolean"
+        },
+        "group": {
+          "$ref": "#/definitions/Group"
+        },
+        "duck_db": {
+          "description": "The dip of the DUCKER, dB (−40 … 0).",
+          "type": "number",
+          "format": "double"
+        },
+        "buses": {
+          "$ref": "#/definitions/BusesSet"
+        }
+      }
+    },
+    "Group": {
+      "description": "The group of an input. Why: A, B and C are three automixers; X is the ducker.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "description": "The DUCKER: it goes down by `duck_db` while a person in A … C talks.",
+          "type": "string",
+          "enum": [
+            "X"
+          ]
+        }
+      ]
+    },
+    "BusesSet": {
+      "description": "The mix assigns of an input in a POST. Why: the face sends all four; the parameter registry sets one at a time.",
+      "anyOf": [
+        {
+          "description": "BUS 1 … 4 (more are ignored, fewer are off).",
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          }
+        },
+        {
+          "description": "BUS n only: {\"n\": bool}, n 1 … 4.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      ]
+    },
+    "RackSet": {
+      "description": "A change to the rack: HOLD, and / or the OUTPUT of one bus. Why: the HOLD key and the BUS OUTPUT knobs send it.",
+      "type": "object",
+      "properties": {
+        "hold": {
+          "description": "LAST MIC HOLD.",
+          "type": "boolean"
+        },
+        "bus": {
+          "description": "The bus of `out_db`, 1 … 4.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "out_db": {
+          "description": "OUTPUT, dB (−80 = OFF … +10). It needs `bus`.",
+          "type": "number",
+          "format": "double"
+        }
+      }
+    }
+  }
+}

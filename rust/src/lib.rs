@@ -57,11 +57,16 @@
 //! - POST /api/a566: {ch: 1…8, flow?, sens_db?, weight_db?, focus?, mute?, auto?, group?, duck_db?, buses?: [bool ×4]
 //!   | {"n": bool}}, or {bus: 1…4, out_db}, or {hold}
 //!
-//! The Tap keeps the settings in a566.json beside the log.
+//! The Tap keeps the settings in a566.json beside the log. types.rs and body.rs are the typed reply and POST body:
+//! their JSON Schemas in schema/ give the XTM face its types (XTM.WBSps.ca#22).
 
+#[cfg(test)]
+mod api_tests;
 mod automix;
+pub mod body;
 mod plugin;
 mod store;
+pub mod types;
 mod worker;
 pub use automix::{out_gain, AutoMix, Biquad, Mode, Setup};
 pub use plugin::plug;
@@ -162,7 +167,16 @@ struct Rack {
 /// Gives the state of the rack. Why: one state for the API and the worker thread.
 fn rack() -> &'static Mutex<Rack> {
     static S: OnceLock<Mutex<Rack>> = OnceLock::new();
-    S.get_or_init(|| Mutex::new(Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), error: String::new() }))
+    S.get_or_init(|| Mutex::new(Rack::new()))
+}
+
+impl Rack {
+    /// Makes the rack as it starts: eight inputs with their defaults, HOLD on, each OUTPUT at 0 dB.
+    ///
+    /// Why: `rack()` makes the one rack from it, and the tests make their own.
+    fn new() -> Rack {
+        Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), error: String::new() }
+    }
 }
 
 /// The revision of the inputs' flows. Why: POST adds 1 when a flow changes, and the worker then opens the new flows.
@@ -177,24 +191,29 @@ fn db(v: f32) -> f64 {
 ///
 /// Why: the face polls it, and the signal path and the parameters read it.
 pub fn status() -> Value {
-    let r = lock(rack());
-    let channels: Vec<Value> = r
+    serde_json::to_value(reply(&lock(rack()))).unwrap_or(Value::Null)
+}
+
+/// Gives the typed reply of rack `r` (types.rs). Why: `status` sends it, and the tests compare it with the old JSON.
+fn reply(r: &Rack) -> types::A566 {
+    let groups = [types::Group::A, types::Group::B, types::Group::C, types::Group::X];
+    let channels = r
         .inputs
         .iter()
         .enumerate()
         .map(|(k, s)| {
             let g = r.mix.gain[k];
-            json!({"ch": k + 1, "name": NAMES[k], "flow": s.flow, "label": s.label, "sens_db": s.sens_db, "weight_db": s.weight_db,
-                "focus": s.focus, "mute": s.mute, "auto": s.auto, "group": GROUPS[s.group.min(DUCKER)], "duck_db": s.duck_db, "buses": s.buses, "dialog": r.mix.dialog(k), "dbfs": db(s.peak.first().copied().unwrap_or(0.0)),
-                "gain_db": if g > 1e-6 { (20.0 * g.log10() * 10.0).round() / 10.0 } else { -120.0 }})
+            types::AmCh { ch: k + 1, name: NAMES[k].into(), flow: s.flow.clone(), label: s.label.clone(), sens_db: s.sens_db, weight_db: s.weight_db,
+                focus: s.focus, mute: s.mute, auto: s.auto, group: groups[s.group.min(DUCKER)], duck_db: s.duck_db, buses: s.buses, dialog: r.mix.dialog(k), dbfs: db(s.peak.first().copied().unwrap_or(0.0)),
+                gain_db: if g > 1e-6 { (20.0 * g.log10() * 10.0).round() / 10.0 } else { -120.0 } }
         })
         .collect();
     let group: [usize; INPUTS] = std::array::from_fn(|i| r.inputs[i].group);
-    let nom: Map<String, Value> = (0..DUCKER).map(|g| (GROUPS[g].to_string(), json!((r.mix.nom(&group, g) * 10.0).round() / 10.0))).collect();
-    let buses: Vec<Value> = (0..BUSES)
-        .map(|j| json!({"flow": bus_flow(j), "out_db": r.out_db[j], "dbfs": db(r.out_peak[j].first().copied().unwrap_or(0.0))}))
+    let nom = (0..DUCKER).map(|g| (GROUPS[g].to_string(), (r.mix.nom(&group, g) * 10.0).round() / 10.0)).collect();
+    let buses = (0..BUSES)
+        .map(|j| types::Bus { flow: bus_flow(j), out_db: r.out_db[j], dbfs: db(r.out_peak[j].first().copied().unwrap_or(0.0)) })
         .collect();
-    json!({"channels": channels, "hold": r.hold, "nom": nom, "buses": buses, "error": r.error})
+    types::A566 { channels, hold: r.hold, nom, buses, error: r.error.clone() }
 }
 
 /// Gives the devices of the A566 (GET /api/plugins): its eight inputs (HOST … REMOTE 2), then BUS 1 … 4.
@@ -230,114 +249,75 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
     v
 }
 
-/// Reads the number `k` from a POST body and clamps it to `r`. Gives None when the key is not there.
-///
-/// Why: each number of a POST has a range, and a value that is not a number is an error.
-fn num(d: &Map<String, Value>, k: &str, r: [f64; 2]) -> Result<Option<f64>, String> {
-    match d.get(k) {
-        None => Ok(None),
-        Some(v) => v.as_f64().map(|x| Some(x.clamp(r[0], r[1]))).ok_or_else(|| format!("{k} must be a number ({} … {})", r[0], r[1])),
-    }
-}
-
 /// Applies POST /api/a566: one input (`ch`), or a bus OUTPUT (`bus`, `out_db`), or HOLD. Saves, then gives the status.
 ///
 /// Why: the face, the parameters (IS-07, IS-12, the API card, LOGIC) and scripts change the rack through it.
+/// `body::parse` reads the whole body first, so a bad key changes nothing.
 pub fn post(d: &Map<String, Value>) -> Result<Value, String> {
-    if let Some(c) = d.get("ch") {
-        let k = c.as_u64().filter(|n| (1..=INPUTS as u64).contains(n)).ok_or("ch must be 1 … 8")? as usize - 1;
-        let flow = match d.get("flow") {
-            None => None,
-            Some(v) => {
-                let v = v.as_str().ok_or("flow must be a flow id or \"\"")?.trim().to_string();
-                if (0..BUSES).any(|j| bus_flow(j) == v) {
-                    return Err(format!("{} cannot take the rack's own output", NAMES[k]));
-                }
-                Some(v)
-            }
-        };
-        let sens = num(d, "sens_db", SENS_RANGE)?;
-        let weight = num(d, "weight_db", WEIGHT_RANGE)?;
-        let focus = num(d, "focus", [0.0, 1.0])?;
-        let duck = num(d, "duck_db", DUCK_RANGE)?;
-        let group = match d.get("group") {
-            None => None,
-            Some(v) => {
-                let g = v.as_str().map(|x| x.trim().to_ascii_uppercase()).and_then(|x| GROUPS.iter().position(|g| *g == x));
-                Some(g.ok_or("group must be A, B, C or X")?)
-            }
-        };
-        let buses = match d.get("buses") {
-            None => None,
-            Some(v) => {
-                // [bool ×4], or {"n": bool} for BUS n only (the parameter registry sets one key at a time).
-                let mut b = lock(rack()).inputs[k].buses;
-                if let Some(o) = v.as_object() {
-                    for (n, x) in o {
-                        let j = n.parse::<usize>().ok().filter(|n| (1..=BUSES).contains(n)).ok_or("buses {n: bool}: n is 1 … 4")?;
-                        b[j - 1] = wbs_pyshim::truthy(x);
-                    }
-                } else {
-                    let a = v.as_array().ok_or("buses must be [bool ×4] or {n: bool}")?;
-                    b = [false; BUSES];
-                    for (j, x) in a.iter().take(BUSES).enumerate() {
-                        b[j] = wbs_pyshim::truthy(x);
-                    }
-                }
-                Some(b)
-            }
-        };
-        let mut r = lock(rack());
-        let s = &mut r.inputs[k];
-        if let Some(f) = flow {
-            if s.flow != f {
-                s.flow = f;
-                s.label.clear();
-                s.peak.clear();
-                REV.fetch_add(1, Ordering::AcqRel);
-            }
-        }
-        if let Some(x) = sens {
-            s.sens_db = x;
-        }
-        if let Some(x) = weight {
-            s.weight_db = x;
-        }
-        if let Some(x) = focus {
-            s.focus = x;
-        }
-        if let Some(v) = d.get("mute") {
-            s.mute = wbs_pyshim::truthy(v);
-        }
-        if let Some(v) = d.get("auto") {
-            s.auto = wbs_pyshim::truthy(v);
-        }
-        if let Some(x) = duck {
-            s.duck_db = x;
-        }
-        if let Some(g) = group {
-            s.group = g;
-        }
-        if let Some(b) = buses {
-            s.buses = b;
-        }
-    } else {
-        let out = num(d, "out_db", OUT_RANGE)?;
-        let bus = match d.get("bus") {
-            None => None,
-            Some(v) => Some(v.as_u64().filter(|n| (1..=BUSES as u64).contains(n)).ok_or("bus must be 1 … 4")? as usize - 1),
-        };
-        let mut r = lock(rack());
-        if let Some(h) = d.get("hold") {
-            r.hold = wbs_pyshim::truthy(h);
-        }
-        if let Some(x) = out {
-            let j = bus.ok_or("out_db needs its bus (1 … 4)")?;
-            r.out_db[j] = x;
-        }
-    }
+    apply(&mut lock(rack()), body::parse(d)?);
     save();
     Ok(status())
+}
+
+/// Applies a typed POST body to rack `r`. Why: `post` and the tests share it.
+fn apply(r: &mut Rack, b: body::A566Post) {
+    match b {
+        body::A566Post::Ch(c) => {
+            let s = &mut r.inputs[c.ch - 1];
+            if let Some(f) = c.flow {
+                if s.flow != f {
+                    s.flow = f;
+                    s.label.clear();
+                    s.peak.clear();
+                    REV.fetch_add(1, Ordering::AcqRel);
+                }
+            }
+            if let Some(x) = c.sens_db {
+                s.sens_db = x;
+            }
+            if let Some(x) = c.weight_db {
+                s.weight_db = x;
+            }
+            if let Some(x) = c.focus {
+                s.focus = x;
+            }
+            if let Some(x) = c.mute {
+                s.mute = x;
+            }
+            if let Some(x) = c.auto {
+                s.auto = x;
+            }
+            if let Some(x) = c.duck_db {
+                s.duck_db = x;
+            }
+            if let Some(g) = c.group {
+                s.group = g as usize;
+            }
+            match c.buses {
+                // {"n": bool}: BUS n only (parse checked n).
+                Some(body::BusesSet::Some(m)) => {
+                    for (n, x) in m {
+                        s.buses[n.parse::<usize>().unwrap_or(1) - 1] = x;
+                    }
+                }
+                Some(body::BusesSet::All(a)) => {
+                    s.buses = [false; BUSES];
+                    for (j, x) in a.into_iter().take(BUSES).enumerate() {
+                        s.buses[j] = x;
+                    }
+                }
+                None => {}
+            }
+        }
+        body::A566Post::Rack(k) => {
+            if let Some(h) = k.hold {
+                r.hold = h;
+            }
+            if let (Some(x), Some(j)) = (k.out_db, k.bus) {
+                r.out_db[j - 1] = x;
+            }
+        }
+    }
 }
 
 /// Set when the rack started. Why: `start` must run only once.

@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "A566",
+  "description": "The GET /api/a566 reply: the inputs, HOLD, NOM of each group, the buses and the error.\n\nWhy: the face polls it, and the signal path and the parameters read it.",
+  "type": "object",
+  "required": [
+    "buses",
+    "channels",
+    "error",
+    "hold",
+    "nom"
+  ],
+  "properties": {
+    "channels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/AmCh"
+      }
+    },
+    "hold": {
+      "description": "LAST MIC HOLD: in silence the gains stay where the last talker left them.",
+      "type": "boolean"
+    },
+    "nom": {
+      "description": "NOM of each automixer A, B, C: the number of open microphones the mix is equal to.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "format": "double"
+      }
+    },
+    "buses": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Bus"
+      }
+    },
+    "error": {
+      "description": "The last error (\"\" for none).",
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "AmCh": {
+      "description": "One input (one module). Why: the module draws itself from it.",
+      "type": "object",
+      "required": [
+        "auto",
+        "buses",
+        "ch",
+        "dbfs",
+        "dialog",
+        "duck_db",
+        "flow",
+        "focus",
+        "gain_db",
+        "group",
+        "label",
+        "mute",
+        "name",
+        "sens_db",
+        "weight_db"
+      ],
+      "properties": {
+        "ch": {
+          "description": "The input, 1 … 8.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "name": {
+          "description": "HOST, SIDEKICK, GUEST 1 … 4, REMOTE 1, 2.",
+          "type": "string"
+        },
+        "flow": {
+          "description": "The MXL flow of the input (\"\" for none).",
+          "type": "string"
+        },
+        "label": {
+          "description": "The name of the flow, as its sender gives it.",
+          "type": "string"
+        },
+        "sens_db": {
+          "description": "SENSITIVITY, dB (−20 … +20).",
+          "type": "number",
+          "format": "double"
+        },
+        "weight_db": {
+          "description": "WEIGHT, dB (−20 … +10).",
+          "type": "number",
+          "format": "double"
+        },
+        "focus": {
+          "description": "FOCUS 0 … 1: the whole band … the voice band only.",
+          "type": "number",
+          "format": "double"
+        },
+        "mute": {
+          "type": "boolean"
+        },
+        "auto": {
+          "description": "In the automix (false: removed, straight through).",
+          "type": "boolean"
+        },
+        "group": {
+          "$ref": "#/definitions/Group"
+        },
+        "duck_db": {
+          "description": "The dip of the DUCKER, dB (−40 … 0).",
+          "type": "number",
+          "format": "double"
+        },
+        "buses": {
+          "description": "The mix assigns, BUS 1 … 4.",
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          },
+          "maxItems": 4,
+          "minItems": 4
+        },
+        "dialog": {
+          "description": "DIALOG: a person talks into it now.",
+          "type": "boolean"
+        },
+        "dbfs": {
+          "description": "The peak of the input after SENSITIVITY, dBFS (−120 for silence).",
+          "type": "number",
+          "format": "double"
+        },
+        "gain_db": {
+          "description": "The automix gain now, dB (−120 for none).",
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "Group": {
+      "description": "The group of an input. Why: A, B and C are three automixers; X is the ducker.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "description": "The DUCKER: it goes down by `duck_db` while a person in A … C talks.",
+          "type": "string",
+          "enum": [
+            "X"
+          ]
+        }
+      ]
+    },
+    "Bus": {
+      "description": "One bus output. Why: the BUS OUTPUT knobs and meters draw from it.",
+      "type": "object",
+      "required": [
+        "dbfs",
+        "flow",
+        "out_db"
+      ],
+      "properties": {
+        "flow": {
+          "description": "The MXL flow of the bus (wbs-a566-bus1 … 4).",
+          "type": "string"
+        },
+        "out_db": {
+          "description": "OUTPUT, dB (−80 = OFF … +10).",
+          "type": "number",
+          "format": "double"
+        },
+        "dbfs": {
+          "description": "The peak of the bus, dBFS.",
+          "type": "number",
+          "format": "double"
+        }
+      }
+    }
+  }
+}
