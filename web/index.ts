@@ -1,8 +1,13 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The A566 rack in MIX (user, 2026-12-07: "a new rack called A566, an automatic multi-mic audio input for mixing
- * automatically"; "need to be on mix assign busses and groups"): eight A566 modules, HOST, SIDEKICK, GUEST 1-4, REMOTE 1-2 (a566-module.ts). a566.ts is the TAP client
- * (A566.WBSps.ca/rust → /api/a566, the mixes on wbs-a566-bus1 … 4). Without the TAP: dim.
+ * The face of the A566 rack in MIX: eight A566 modules, HOST, SIDEKICK, GUEST 1-4, REMOTE 1-2.
+ *
+ * Why: the user asked for it (user, 2026-12-07: "a new rack called A566, an automatic multi-mic audio input for mixing
+ * automatically"; "need to be on mix assign busses and groups"). This file places the modules (a566-module.ts),
+ * handles the clicks and the knobs, and paints the lamps and the bars. a566.ts is the TAP client
+ * (A566.WBSps.ca/rust → /api/a566, the mixes on wbs-a566-bus1 … 4). Without the TAP, the rack is dim.
+ *
+ * Used by: src/app.ts (A566View).
  */
 
 import { patchRack } from '../../src/modules/rack-patch';
@@ -13,12 +18,17 @@ import { a566Html, amTapes } from './a566-module';
 import { editTape, tapeBusy } from '../../src/modules/masking-tape';
 import { onState } from '../../src/state/statebase';
 
+/** The A566 rack view. Why: the XTM mounts one view for each rack. */
 export class A566View {
+  /** True while a knob is held: the rack is not drawn again. */
   private held = false;
+  /** The client stamp of the last paint. */
   private stamp = -1;
+  /** The time of the last POST of each knob ("<n>:<key>"), ms. */
   private last = new Map<string, number>();
   constructor(private el: HTMLElement) {}
 
+  /** Connects the view to the TAP and the racks, and sets the event handlers. Why: the XTM calls it once. */
   build(): this {
     a566.onChange(() => this.render());
     a566.watch(this.el);
@@ -60,7 +70,11 @@ export class A566View {
     return this;
   }
 
-  /** a knob turned: its drawing at once, to the TAP ~15 a second (and always on letting go) */
+  /**
+   * Turns the knob of `r` at once, and sends the value to the TAP approx. 15 times a second (and always on release).
+   *
+   * Why: the knob must move without delay, but the TAP must not get a POST for each pixel.
+   */
   private send(r: HTMLInputElement, done: boolean): void {
     const n = +r.closest<HTMLElement>('[data-am-mod]')!.dataset.amMod!, k = r.dataset.am!, v = +r.value;
     const rot = k === 'focus' ? v * 270 - 135 : k === 'duck' ? ((v + 40) / 40) * 270 - 135 : ((v + 20) / 30) * 270 - 135;
@@ -71,14 +85,19 @@ export class A566View {
     a566.set(k === 'focus' ? { ch: n, focus: v } : k === 'duck' ? { ch: n, duck_db: v } : { ch: n, weight_db: v });
   }
 
+  /** Draws the rack again, except while a knob is held or a tape is edited. Why: a change of shape needs new modules. */
   private render(): void {
     if (this.held || tapeBusy(this.el)) return;
-    // only the modules that changed are drawn again (src/modules/rack-patch.ts)
+    // Only the modules that changed are drawn again (src/modules/rack-patch.ts).
     patchRack(this.el, `<div class="wbs-bay am-bay">${NAMES.map((_, i) => a566Html(i + 1)).join('')}</div>`);
     this.stamp = -1;
   }
 
-  /** Each frame the rack shows and the TAP spoke: DIALOG, the input bar (−60 … 0 dBFS) and REDUCTION (0 … 30 dB). */
+  /**
+   * Paints DIALOG, the input bar (−60 … 0 dBFS) and REDUCTION (0 … 30 dB) in each frame after a new poll.
+   *
+   * Why: the lamps and the bars change each poll. A paint is faster than a new draw of the rack.
+   */
   private paint(): void {
     if (a566.stamp === this.stamp) return;
     this.stamp = a566.stamp;
@@ -92,7 +111,7 @@ export class A566View {
         bar.style.setProperty('--lvl', (live ? Math.max(0, Math.min(1, (c.dbfs + 60) / 60)) : 0).toFixed(3));
         bar.classList.toggle('hot', c.dbfs > -6);
       }
-      // MAN (removed from the automix) is at unity: no reduction; MUTE all the way; a DUCKER its dip
+      // MAN (removed from the automix) is at unity: no reduction. MUTE: full reduction. A DUCKER shows its dip.
       const red = !live ? 0 : c.mute ? 1 : Math.max(0, Math.min(1, -c.gain_db / 30));
       m.querySelector<HTMLElement>('[data-am-red]')?.style.setProperty('--red', red.toFixed(3));
     }

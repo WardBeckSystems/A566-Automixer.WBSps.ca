@@ -1,9 +1,13 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The A566 rack plugs in /api/a566 and the signal path of its four buses.
+//! The plugin of the A566 rack for the Tap host: the route /api/a566, the devices, the signal path of the four buses
+//! and the parameters.
+//!
+//! Why a separate file: the connection to the host is one job, apart from the rack (lib.rs). lib.rs re-exports `plug`.
 
 use wbs_plugin::reply::loads_obj;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
+/// The A566 plugin. Why: the host calls a `Plugin` for its routes and its devices.
 struct A566Plugin;
 
 impl Plugin for A566Plugin {
@@ -31,19 +35,23 @@ impl Plugin for A566Plugin {
     }
 }
 
-/// Plug the automatic mixer into the host.
+/// Plugs the automatic mixer into the host: the route, the signal path, the parameters and the start.
+///
+/// Why: the host calls it once when the Tap starts.
 pub fn plug() {
     wbs_plugin::register(&A566Plugin);
     wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
-    // the rack receives and transmits once the MXL engine is up
+    // The rack receives and transmits when the MXL engine is up (3 s after the start).
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(3));
         crate::start();
     });
 }
 
-/// The signal path of an A566 BUS (wbs_plugin::path): every input assigned to it, with its group and weight.
+/// Gives the signal path of an A566 BUS (wbs_plugin::path): each input on the bus, with its group and weight.
+///
+/// Why: the signal path view shows where the audio of a flow comes from.
 fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
     use wbs_plugin::path::Hop;
     let bus = (0..crate::BUSES).find(|&j| crate::bus_flow(j) == flow)?;
@@ -83,8 +91,10 @@ fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
     )))
 }
 
-/// The A566 automixer's parameters, for the registry (wbs_plugin::params: IS-07, IS-12, the API card, LOGIC): each
-/// input (a566/<n>/…, its BUS keys a566/<n>/bus/<k>), each bus OUTPUT (a566/bus/<k>/level) and HOLD.
+/// Gives the parameters of the A566 for the registry (wbs_plugin::params): each input (a566/<n>/…, its BUS keys
+/// a566/<n>/bus/<k>), each bus OUTPUT (a566/bus/<k>/level) and HOLD.
+///
+/// Why: IS-07, IS-12, the API card and LOGIC read and set the rack through these parameters.
 pub fn params() -> Vec<wbs_plugin::params::Param> {
     use wbs_plugin::params::Param;
     const M: &str = "a566";
@@ -115,6 +125,7 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
 
 #[cfg(test)]
 mod tests {
+    /// Each parameter reads a value from the status, and each write body is valid JSON.
     #[test]
     fn every_parameter_reads_a_value_and_its_body_parses() {
         let st = crate::status();

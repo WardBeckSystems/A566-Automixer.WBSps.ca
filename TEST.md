@@ -1,35 +1,43 @@
-# Test: A566 automixer
+# Test: A566 automatic mixer
 
-The automatic microphone mixer: HOST, SIDEKICK, GUEST 1-4, REMOTE 1-2, gain sharing.
+## Automated test
 
-## Automated
-
-From the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca), where this repo is a submodule):
+Run this command in the XTM ([XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca), where this repo is a
+submodule):
 
 ```sh
 node tools/module-test.mjs A566.WBSps.ca
 ```
 
-It runs what [test/module-test.json](test/module-test.json) lists:
+The command uses [test/module-test.json](test/module-test.json). It checks these items:
 
-- links: every link in this repo's Markdown and HTML resolves, files tracked by git, `#anchors` on their headings
-- rust: `cargo test` of `wbs-a566` in the Audio Tap's checkout
-- browser: the XTM built and opened headless, MIXERS → A566 pressed: at least 8 modules; A566 shown; no part spilling out of a module, no script error
-- api (when the Tap answers on :8467, GET only): `/api/a566` answers 200 JSON with the listed keys
+| Check | What it checks |
+|---|---|
+| Links | Each link in the Markdown and HTML files of this repo goes to a file that git tracks, and each `#anchor` goes to a heading |
+| `cargo test -p wbs-a566` | The mixer: one talker gets the mix (NOM 1), two equal talkers get −6 dB each (NOM 2), WEIGHT, LAST MIC HOLD and even shares in silence, MAN and OFF, DIALOG and FOCUS against a steady hum, the groups, the bus assigns and the ducker. The modes of MUTE and AUTO. The devices list (8 inputs, 4 buses). Each parameter reads a value and its write body is valid. |
+| The XTM, headless, on MIXERS → A566 | Min. 8 modules with the model A566. No part goes out of its module. No script error. |
+| `GET /api/a566` (only when the Tap answers on :8467) | A 200 JSON reply with the keys `channels`, `buses`, `hold`, `nom` |
 
-Exit 0: every part passed or was skipped. A failure says why under the summary table; the screenshot is in the scratch folder.
+Exit 0: each check passed or was skipped. A failure shows the reason below the summary table. The screenshot is in
+the scratch folder.
 
-## By hand
+## Test by hand
 
 Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 
-1. Open MIXERS → A566. Pick a source on each module's input selector.
-2. Talk into one: its DIALOG lamp lights and its REDUCTION is near 0; the others are reduced. The gains add up to one open mic.
-3. Turn WEIGHT up on one input: it wins more of the gain. FOCUS filters its side chain toward speech.
-4. Put an input in GROUP X: it ducks while anyone talks. Groups A, B, C mix apart.
-5. Press MUTE: silent. Release AUTO: straight through, out of the automix. BUS 1 … 4 assign it to `wbs-a566-bus1 … 4`.
+1. Open MIXERS → A566. Select a source on the input selector of each module.
+2. Talk into one input. Make sure that its DIALOG lamp comes on and its REDUCTION is near 0, and that the other inputs
+   go down. The gains add up to one open microphone.
+3. Turn WEIGHT up on one input. Make sure that it gets more of the gain. FOCUS filters its side chain to the voice band.
+4. Put an input in GROUP X (`POST /api/a566 {"ch": n, "group": "X"}`). Make sure that it goes down while a person
+   talks. Groups A, B and C mix apart.
+5. Push CH ON (off): make sure that the input is silent. Push AUTO (out): make sure that the input goes straight
+   through, out of the automix. BUS 1 … 4 assign it to `wbs-a566-bus1 … 4`.
+
+Last test by hand: not recorded.
 
 ## Links
 
-[.github/workflows/links.yml](.github/workflows/links.yml) checks every Markdown link on each push, pull request and weekly
-(two at a time; a 429 counts as fine). Outside links from here: add `--external` to the command above.
+[.github/workflows/links.yml](.github/workflows/links.yml) checks each Markdown link on each push, each pull request
+and each week (two at a time; a 429 counts as a pass). To check the links to other sites, add `--external` to the
+command above.
