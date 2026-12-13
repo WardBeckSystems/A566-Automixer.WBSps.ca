@@ -43,7 +43,7 @@ pub fn plug() {
     wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
     // The rack receives and transmits when the MXL engine is up (3 s after the start).
-    std::thread::spawn(|| {
+    wbs_plugin::spawn_named("a566-start", || {
         std::thread::sleep(std::time::Duration::from_secs(3));
         crate::start();
     });
