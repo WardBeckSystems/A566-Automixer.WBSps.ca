@@ -121,7 +121,7 @@ fn parse_is_loose_and_whole() {
     let Ok(A566Post::Ch(c)) = p(json!({"ch": 2, "mute": 1, "auto": "", "group": " b ", "sens_db": 99, "flow": " wbs-x "})) else { panic!() };
     assert_eq!((c.mute, c.auto, c.group, c.sens_db, c.flow.as_deref()), (Some(true), Some(false), Some(types::Group::B), Some(20.0), Some("wbs-x")));
     assert_eq!(p(json!({"ch": 9})), Err("ch must be 1 … 8".into()));
-    assert_eq!(p(json!({"ch": 1, "flow": "wbs-a566-bus2"})), Err("HOST cannot take the rack's own output".into()));
+    assert_eq!(p(json!({"ch": 1, "flow": "wbs-a566-bus2"})), Err("HOST cannot take the bucket's own output".into()));
     assert_eq!(p(json!({"ch": 1, "group": "D"})), Err("group must be A, B, C or X".into()));
     assert_eq!(p(json!({"ch": 1, "buses": {"5": true}})), Err("buses {n: bool}: n is 1 … 4".into()));
     assert_eq!(p(json!({"ch": 1, "buses": true})), Err("buses must be [bool ×4] or {n: bool}".into()));

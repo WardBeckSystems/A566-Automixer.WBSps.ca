@@ -123,7 +123,7 @@ pub fn parse(d: &Map<String, Value>) -> Result<A566Post, String> {
             Some(v) => {
                 let v = v.as_str().ok_or("flow must be a flow id or \"\"")?.trim().to_string();
                 if (0..BUSES).any(|j| bus_flow(j) == v) {
-                    return Err(format!("{} cannot take the rack's own output", NAMES[ch - 1]));
+                    return Err(format!("{} cannot take the bucket's own output", NAMES[ch - 1]));
                 }
                 Some(v)
             }
