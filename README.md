@@ -1,9 +1,9 @@
 # A566: the automatic microphone mixer
 
-A566.WBSps.ca holds the A566 rack of the Ward-Beck XTM: an automatic microphone mixer with eight modules, **HOST**,
+A566.WBSps.ca holds the A566 bucket of the Ward-Beck XTM: an automatic microphone mixer with eight modules, **HOST**,
 **SIDEKICK**, **GUEST 1 … 4** and **REMOTE 1 · 2**. Each module takes one MXL flow.
 
-- The XTM shows the rack under the footer's **MIX** drop-up (MIXERS → A566).
+- The XTM shows the bucket under the footer's **MIX** drop-up (MIXERS → A566).
 - The Ward-Beck Audio Tap runs the mixer (`/api/a566`, crate `wbs-a566`). It transmits the four buses
   `wbs-a566-bus1 … 4`.
 - The user asked for it (user, 2026-12-07: "a new rack called A566, an automatic multi-mic audio input for mixing
@@ -24,7 +24,7 @@ The mixer uses the Dugan topology:
 
 | Control | What it does |
 |---|---|
-| Input selector | The MXL flow of the module (the first channel). The buses of the rack are not in the list. |
+| Input selector | The MXL flow of the module (the first channel). The buses of the bucket are not in the list. |
 | DIALOG | A green lamp: a person talks into the input (the voice band is 9 dB above the noise floor of the input). |
 | Input bar and REDUCTION | The level of the input (green), and how much the automixer has it down (amber, from the top, 0 … 30 dB). |
 | WEIGHT | −20 … +10 dB: how much the input pulls the mix to itself. Double-click: 0 dB. |
@@ -38,7 +38,7 @@ The mixer uses the Dugan topology:
 The GROUP (A · B · C automixers, X a ducker) is not on the face. The TAP keeps it, and the API and the parameters
 set it.
 
-Without the Tap, the rack is dim and the controls do nothing.
+Without the Tap, the bucket is dim and the controls do nothing.
 
 ## API
 
