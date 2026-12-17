@@ -78,7 +78,7 @@ Without the Tap, the bucket is dim and the controls do nothing.
 | A566 | in | the audio that you pick on the face | – | – |
 | A566 | out | `wbs-a566-bus1`, `wbs-a566-bus2`, `wbs-a566-bus3`, `wbs-a566-bus4` | – | – |
 
-Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `a566/gate_off` is `GetA566GateOff` and `SetA566GateOff`.
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `a566/gate_off` is `GetA566GateOff` and `SetA566GateOff`; by OSC, the address `/a566/gate_off`.
 <!-- /made:io -->
 
 ## API
