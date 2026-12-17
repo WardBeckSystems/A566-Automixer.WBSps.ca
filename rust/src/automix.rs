@@ -63,8 +63,9 @@ const GATE_CEIL_DB: f64 = 20.0;
 const GATE_ATT_S: f64 = 0.001;
 /// GATED: the slope of the M467's S-curve, per dB over the threshold. Why: the same curve as the M467 gate.
 const GATE_CURVE: f64 = 0.75;
-/// GATED: OFF ATTENUATION, dB (min., max.) and its default. Why: a closed mic is down, not out (the room stays).
+/// GATED: OFF ATTENUATION, dB (min., max.). Why: a closed mic is down, not out (the room stays).
 pub const GATE_OFF_RANGE: [f64; 2] = [-80.0, 0.0];
+/// GATED: the OFF ATTENUATION at the start, dB.
 pub const GATE_OFF_DB: f64 = -15.0;
 
 /// A second-order filter section (RBJ cookbook), direct form I.
@@ -101,8 +102,11 @@ impl Biquad {
 /// Why: MUTE and AUTO on the face give one mode, and the mixer uses only the mode.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
+    /// In the automix: the gain is its share of the mix.
     Auto,
+    /// Out of the automix: straight through at unity.
     Man,
+    /// Muted: off the mix.
     Off,
 }
 
@@ -192,11 +196,15 @@ pub struct AutoMix {
 pub struct Setup {
     /// WEIGHT as an amplitude.
     pub w: [f64; INPUTS],
+    /// FOCUS, 0 (the whole band) … 1 (only the voice band).
     pub focus: [f64; INPUTS],
+    /// AUTO, MAN or OFF.
     pub mode: [Mode; INPUTS],
     /// 0 … 2 = A … C, 3 = X (DUCKER).
     pub group: [usize; INPUTS],
+    /// DUCK, dB: how far an input of group X goes down.
     pub duck_db: [f64; INPUTS],
+    /// The buses that each input is on, BUS 1 … 4.
     pub assign: [[bool; BUSES]; INPUTS],
     /// GATED (true) or gain SHARING (false), for each group A … C.
     pub gated: [bool; DUCKER],

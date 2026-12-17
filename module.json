@@ -1,0 +1,24 @@
+{
+  "modules": [
+    {
+      "model": "A566",
+      "name": "Automatic Microphone Mixer",
+      "does": "OPENS THE MIC OF WHO TALKS",
+      "view": "a566",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/A566.WBSps.ca", "path": "rust/src", "crate": "wbs-a566" },
+      "engine": { "plugin": "a566", "device": "ch*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK the microphone at the top screen.",
+        "PUSH CH ON until the key lights.",
+        "PUSH AUTO until the key lights.",
+        "PICK the buses with keys 1 to 4.",
+        "TURN WEIGHT up for more of the mix.",
+        "TALK into the microphone. DIALOG lights.",
+        "WATCH REDUCTION get small while you talk."
+      ]
+    }
+  ]
+}

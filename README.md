@@ -20,12 +20,16 @@ The mixer uses the Dugan topology:
 - In digital silence (below −80 dBFS), LAST MIC HOLD keeps the gains of the last talker. With HOLD off, the gains
   share out evenly.
 
+GATED is the other way to mix, set for a whole group with the key GATE. Each microphone then opens and closes clearly, as
+for a panel or a press conference. Every gain goes down by 1/√NOM, so two open microphones are no louder than one.
+
 ## Controls
 
 | Control | What it does |
 |---|---|
 | Input selector | The MXL flow of the module (the first channel). The buses of the bucket are not in the list. |
 | DIALOG | A green lamp: a person talks into the input (the voice band is 9 dB above the noise floor of the input). |
+| GATE | An amber key for the whole group. Lit: GATED, each microphone opens and closes on its own gate (9 dB over its noise floor), a closed one sits at −15 dB, and the last one stays open. Out: gain sharing. A ducker (group X) has no GATE. |
 | Input bar and REDUCTION | The level of the input (green), and how much the automixer has it down (amber, from the top, 0 … 30 dB). |
 | WEIGHT | −20 … +10 dB: how much the input pulls the mix to itself. Double-click: 0 dB. |
 | DUCK | In the place of WEIGHT on a ducker (group X): −40 … 0 dB, how much the bed goes down while a person talks. Double-click: −15 dB. |
@@ -44,10 +48,13 @@ Without the Tap, the bucket is dim and the controls do nothing.
 
 ```
 GET  /api/a566   {channels: [{ch, name, flow, label, sens_db, weight_db, focus, mute, auto, group, duck_db,
-                  buses: [bool ×4], dialog, dbfs, gain_db}] ×8, hold, nom: {A, B, C}, buses: [{flow, out_db, dbfs}] ×4, error}
+                  buses: [bool ×4], dialog, dbfs, gain_db}] ×8, hold, nom: {A, B, C}, gated: {A, B, C}, gate_off_db,
+                  buses: [{flow, out_db, dbfs}] ×4, error}
 POST /api/a566   {"ch": 1…8, "flow"?, "sens_db"?, "weight_db"?, "focus"?, "mute"?, "auto"?, "group"?, "duck_db"?, "buses"?}
 POST /api/a566   {"bus": 1…4, "out_db": -80…10}
 POST /api/a566   {"hold": true|false}
+POST /api/a566   {"gated": {"A": true|false, …}}
+POST /api/a566   {"gate_off_db": -80…0}
 ```
 
 | Field | Values |
@@ -58,11 +65,21 @@ POST /api/a566   {"hold": true|false}
 | `group` | `A`, `B`, `C` or `X` |
 | `duck_db` | DUCK, −40 … 0 dB |
 | `buses` | `[bool ×4]`, or `{"n": bool}` for BUS n only |
+| `gated` | For each group A, B, C: GATED (true) or gain sharing (false) |
+| `gate_off_db` | How far down a closed microphone is when GATED, −80 … 0 dB (default −15) |
 | `out_db` | The OUTPUT of a bus, −80 (OFF) … +10 dB |
 | `nom` | The number of open microphones that the mix of each group is equal to: 1 / Σ share² |
 
 The Tap keeps the settings in `a566.json` beside its log. The parameters `a566/<n>/…`, `a566/<n>/bus/<k>`,
 `a566/bus/<k>/level` and `a566/hold` give the same settings to IS-07, IS-12, the API card and LOGIC.
+
+## Reuse it
+
+- **In another program:** use the crate `wbs-a566`. `AutoMix` is the mixer alone, with no flows, files or threads. The
+  top of [rust/src/lib.rs](rust/src/lib.rs) has an example that runs as a test. The crate builds in the workspace of the
+  [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap).
+- **From a control system:** use the API above, or the same settings as parameters.
+- **On the next bucket:** pick `wbs-a566-bus1 … 4` on any input selector.
 
 ## Files
 
@@ -79,6 +96,7 @@ The Tap keeps the settings in `a566.json` beside its log. The parameters `a566/<
 | `web/a566.ts` | The state of the face: the poll of `GET /api/a566` and the `POST`s |
 | `web/a566.css` | The styles of the face |
 | `web/auto-dark.svg`, `web/auto-lit.svg` | The art of the AUTO button |
+| `module.json` | The card of each face: what it does, its engine and its steps. The board behind the model number and the checks read it |
 | `test/module-test.json` | The checks for `tools/module-test.mjs` (see [TEST.md](TEST.md)) |
 | `test/golden/` | The snapshots of the face for `tools/module-test.mjs --golden` (one file per view) |
 | `rust/tests/golden.rs` | The golden-file test of the sound (see [TEST.md](TEST.md)) |

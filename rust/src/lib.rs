@@ -63,6 +63,24 @@
 //!
 //! The Tap keeps the settings in a566.json beside the log. types.rs and body.rs are the typed reply and POST body:
 //! their JSON Schemas in schema/ give the XTM face its types (XTM.WBSps.ca#22).
+//!
+//! # Build with it
+//!
+//! The mixer runs alone, with no Tap: give it one block of each input, and it fills the four buses.
+//!
+//! ```
+//! use wbs_a566::{AutoMix, Setup, BUSES, INPUTS};
+//!
+//! let mut mixer = AutoMix::new(48_000);
+//! let setup = Setup::default(); // each input: AUTO, group A, on BUS 1
+//! let mut mics = vec![Vec::new(); INPUTS]; // an empty input has no audio
+//! mics[0] = (0..4800).map(|t| 0.1 * (t as f64 * 0.13).sin()).collect(); // HOST talks, 1 kHz
+//! mics[1] = vec![0.0; 4800]; // SIDEKICK is open and silent
+//! let mut buses = vec![vec![0.0; 4800]; BUSES];
+//! mixer.mix(&mics, &setup, true, &mut buses);
+//! assert!(mixer.gain[0] > 0.99 && mixer.gain[1] < 0.01); // HOST has the mix
+//! assert!(buses[0].iter().any(|v| v.abs() > 0.09)); // BUS 1 carries it
+//! ```
 
 #[cfg(test)]
 mod api_tests;
@@ -118,12 +136,17 @@ const RATE: u32 = 48000;
 /// Why: POST changes it, the save keeps it, and the worker reads it for each block.
 #[derive(Clone)]
 pub struct Input {
+    /// The id of its MXL flow (empty: none).
     pub flow: String,
+    /// The last known name of the flow.
     pub label: String,
+    /// SENSITIVITY, dB.
     pub sens_db: f64,
+    /// WEIGHT, dB.
     pub weight_db: f64,
     /// FOCUS, 0 … 1.
     pub focus: f64,
+    /// Off the mix (CH ON out).
     pub mute: bool,
     /// In the automix (false: removed from it, straight through).
     pub auto: bool,
