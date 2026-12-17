@@ -3,7 +3,7 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **A566 Automatic Microphone Mixer** | OPENS THE MIC OF WHO TALKS | [#a566](https://xtm.wbsps.ca/#a566) | new module | [wbs-a566](https://github.com/WardBeckSystems/A566.WBSps.ca/tree/main/rust/src) |
+| **A566 Automatic Microphone Mixer** | OPENS THE MIC OF WHO TALKS | [#a566](https://xtm.wbsps.ca/#a566) | new module | [wbs-a566](https://github.com/WardBeckSystems/A566-Automixer.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 A566.WBSps.ca holds the A566 bucket of the Ward-Beck XTM: an automatic microphone mixer with eight modules, **HOST**,
@@ -166,7 +166,7 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-a566`](https://github.com/WardBeckSystems/A566.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-a566`](https://github.com/WardBeckSystems/A566-Automixer.WBSps.ca/tree/main/rust/src)
 
 <details>
 <summary>41 public items</summary>
