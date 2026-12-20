@@ -53,9 +53,14 @@ pub fn plug() {
 ///
 /// Why: the signal path view shows where the audio of a flow comes from.
 fn hop(flow: &str) -> Option<wbs_plugin::path::Hop> {
-    use wbs_plugin::path::Hop;
     let bus = (0..crate::BUSES).find(|&j| crate::bus_flow(j) == flow)?;
-    let st = crate::status();
+    hop_in(&crate::status(), bus)
+}
+
+/// Gives the hop of BUS `bus` (0 …) from the state `st` (the GET /api/a566 answer). Why: `hop` reads the live rack,
+/// the tests a rack of their own.
+fn hop_in(st: &serde_json::Value, bus: usize) -> Option<wbs_plugin::path::Hop> {
+    use wbs_plugin::path::Hop;
     let mut h = Hop::new();
     let mut parts = Vec::new();
     for c in st["channels"].as_array()? {
@@ -149,5 +154,34 @@ mod tests {
             };
             p.body(&probe).unwrap_or_else(|e| panic!("{e}"));
         }
+    }
+
+    /// The path of a BUS follows the inputs put on it and taken off (the SDP contract, host/tests/sdp_paths.rs:
+    /// a=x-wbs-path must change with the mix).
+    #[test]
+    fn the_path_follows_what_is_added_and_taken() {
+        use wbs_plugin::path::Input;
+        let mut r = crate::Rack::new();
+        let set = |r: &mut crate::Rack, v: serde_json::Value| crate::apply(r, crate::body::parse(v.as_object().unwrap()).unwrap());
+        let on = |r: &crate::Rack, bus: usize, src: &str| {
+            let h = super::hop_in(&serde_json::to_value(crate::reply(r)).unwrap(), bus).unwrap();
+            (h.inputs.contains(&Input::Flow(src.into())), format!("{h:?}"))
+        };
+        set(&mut r, serde_json::json!({"ch": 2, "flow": "mic-2", "buses": {"2": false}}));
+        let (has, w) = on(&r, 1, "mic-2");
+        assert!(!has, "input 2 not on BUS 2 yet: {w}");
+        // added to BUS 2
+        set(&mut r, serde_json::json!({"ch": 2, "buses": {"2": true}}));
+        let (has, w) = on(&r, 1, "mic-2");
+        assert!(has && w.contains("SENSITIVITY"), "added to BUS 2: {w}");
+        // MUTE takes it off the bus, and back
+        set(&mut r, serde_json::json!({"ch": 2, "mute": true}));
+        assert!(!on(&r, 1, "mic-2").0, "muted: off BUS 2");
+        set(&mut r, serde_json::json!({"ch": 2, "mute": false}));
+        assert!(on(&r, 1, "mic-2").0, "unmuted: on BUS 2 again");
+        // taken from BUS 2
+        set(&mut r, serde_json::json!({"ch": 2, "buses": {"2": false}}));
+        let (has, w) = on(&r, 1, "mic-2");
+        assert!(!has && !w.contains("mic-2"), "taken from BUS 2: {w}");
     }
 }
