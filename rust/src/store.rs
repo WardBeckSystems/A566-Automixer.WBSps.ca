@@ -4,7 +4,7 @@
 //! Why a separate file: the save and the restore are one job, apart from the API and the mixer. lib.rs calls `save`
 //! after each POST and `restore` from `start`.
 
-use crate::{rack, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_DB, GATE_OFF_RANGE, GROUPS, INPUTS, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
+use crate::{rack, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_DECIBELS, GATE_OFF_RANGE, GROUPS, INPUTS, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use wbs_rackio::lock;
@@ -43,7 +43,7 @@ pub(crate) fn restore() {
             r.gated[g] = x.as_bool().unwrap_or(false);
         }
     }
-    r.gate_off_db = v.get("gate_off_db").and_then(Value::as_f64).unwrap_or(GATE_OFF_DB).clamp(GATE_OFF_RANGE[0], GATE_OFF_RANGE[1]);
+    r.gate_off_db = v.get("gate_off_db").and_then(Value::as_f64).unwrap_or(GATE_OFF_DECIBELS).clamp(GATE_OFF_RANGE[0], GATE_OFF_RANGE[1]);
     if let Some(a) = v.get("out_db").and_then(Value::as_array) {
         for (j, x) in a.iter().take(BUSES).enumerate() {
             r.out_db[j] = x.as_f64().unwrap_or(0.0).clamp(OUT_RANGE[0], OUT_RANGE[1]);

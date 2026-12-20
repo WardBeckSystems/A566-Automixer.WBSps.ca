@@ -28,7 +28,7 @@ fn json_before(r: &Rack) -> Value {
         })
         .collect();
     let group: [usize; INPUTS] = std::array::from_fn(|i| r.inputs[i].group);
-    let nom: Map<String, Value> = (0..DUCKER).map(|g| (GROUPS[g].to_string(), json!((r.mix.nom(&group, g) * 10.0).round() / 10.0))).collect();
+    let nom: Map<String, Value> = (0..DUCKER).map(|g| (GROUPS[g].to_string(), json!((r.mix.open_microphones(&group, g) * 10.0).round() / 10.0))).collect();
     let buses: Vec<Value> = (0..BUSES)
         .map(|j| json!({"flow": bus_flow(j), "out_db": r.out_db[j], "dbfs": db(r.out_peak[j].first().copied().unwrap_or(0.0))}))
         .collect();

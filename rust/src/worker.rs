@@ -4,7 +4,7 @@
 //! Why a separate file: the thread is one job, apart from the API (lib.rs) and the mixer (automix.rs). lib.rs starts
 //! `worker` from `start`.
 
-use crate::automix::db_gain;
+use crate::automix::decibels_to_gain;
 use crate::{bus_flow, bus_label, out_gain, rack, Rack, Setup, BUSES, DUCKER, INPUTS, NAMES, RATE, REV, SENS_RANGE, WEIGHT_RANGE};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -197,7 +197,7 @@ pub(crate) fn worker() {
                         s.peak.clear();
                         return b;
                     }
-                    let (g0, g1) = (s.gs, db_gain(s.sens_db.clamp(SENS_RANGE[0], SENS_RANGE[1])));
+                    let (g0, g1) = (s.gs, decibels_to_gain(s.sens_db.clamp(SENS_RANGE[0], SENS_RANGE[1])));
                     s.gs = g1;
                     let v: Vec<f64> = b.iter().enumerate().map(|(i, v)| v * (g0 + (g1 - g0) * (i + 1) as f64 / n as f64)).collect();
                     peaks(&[v.iter().map(|y| *y as f32).collect()], &mut s.peak);
@@ -205,14 +205,14 @@ pub(crate) fn worker() {
                 })
                 .collect();
             let su = Setup {
-                w: std::array::from_fn(|i| db_gain(inputs[i].weight_db.clamp(WEIGHT_RANGE[0], WEIGHT_RANGE[1]))),
+                weight: std::array::from_fn(|i| decibels_to_gain(inputs[i].weight_db.clamp(WEIGHT_RANGE[0], WEIGHT_RANGE[1]))),
                 focus: std::array::from_fn(|i| inputs[i].focus),
                 mode: std::array::from_fn(|i| inputs[i].mode()),
                 group: std::array::from_fn(|i| inputs[i].group.min(DUCKER)),
-                duck_db: std::array::from_fn(|i| inputs[i].duck_db),
+                duck_decibels: std::array::from_fn(|i| inputs[i].duck_db),
                 assign: std::array::from_fn(|i| inputs[i].buses),
                 gated: *gated,
-                gate_off_db: *gate_off_db,
+                gate_off_decibels: *gate_off_db,
             };
             mix.mix(&x, &su, *hold, &mut mixed);
             // The OUTPUT of each bus, ramped across the block.

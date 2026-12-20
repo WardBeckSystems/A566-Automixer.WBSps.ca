@@ -90,7 +90,7 @@ mod plugin;
 mod store;
 pub mod types;
 mod worker;
-pub use automix::{out_gain, AutoMix, Biquad, Mode, Setup, GATE_OFF_DB, GATE_OFF_RANGE};
+pub use automix::{out_gain, AutoMix, Biquad, Mode, Setup, GATE_OFF_DECIBELS, GATE_OFF_RANGE};
 pub use plugin::plug;
 
 use serde_json::{json, Map, Value};
@@ -206,7 +206,7 @@ impl Rack {
     ///
     /// Why: `rack()` makes the one rack from it, and the tests make their own.
     fn new() -> Rack {
-        Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), gated: [false; DUCKER], gate_off_db: GATE_OFF_DB, error: String::new() }
+        Rack { inputs: (0..INPUTS).map(|_| Input::new()).collect(), mix: AutoMix::default(), hold: true, out_db: [0.0; BUSES], out_peak: vec![Vec::new(); BUSES], outs: Vec::new(), gated: [false; DUCKER], gate_off_db: GATE_OFF_DECIBELS, error: String::new() }
     }
 }
 
@@ -240,7 +240,7 @@ fn reply(r: &Rack) -> types::A566 {
         })
         .collect();
     let group: [usize; INPUTS] = std::array::from_fn(|i| r.inputs[i].group);
-    let nom = (0..DUCKER).map(|g| (GROUPS[g].to_string(), (r.mix.nom(&group, g) * 10.0).round() / 10.0)).collect();
+    let nom = (0..DUCKER).map(|g| (GROUPS[g].to_string(), (r.mix.open_microphones(&group, g) * 10.0).round() / 10.0)).collect();
     let buses = (0..BUSES)
         .map(|j| types::Bus { flow: bus_flow(j), out_db: r.out_db[j], dbfs: db(r.out_peak[j].first().copied().unwrap_or(0.0)) })
         .collect();

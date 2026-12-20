@@ -36,7 +36,7 @@ struct Case {
 fn cases() -> Vec<Case> {
     let mut ducker = Setup::default();
     ducker.group[7] = DUCKER;
-    ducker.duck_db[7] = -20.0;
+    ducker.duck_decibels[7] = -20.0;
     ducker.assign[7] = [true, false, false, true];
     let gated = Setup { gated: [true, false, false], ..Setup::default() };
     vec![

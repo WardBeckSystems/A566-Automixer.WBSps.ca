@@ -10,5 +10,5 @@ fn main() {
     let mut buses = vec![vec![0.0; voice.len()]; 4];
     let setup = Setup::default(); // each input on BUS 1, in AUTO, in group A
     mixer.mix(&[voice, room], &setup, false, &mut buses);
-    println!("the mix is equal to {:.2} open microphones", mixer.nom(&setup.group, 0)); // near 1, not 2
+    println!("the mix is equal to {:.2} open microphones", mixer.open_microphones(&setup.group, 0)); // near 1, not 2
 }
