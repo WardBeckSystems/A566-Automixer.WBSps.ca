@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "A566",
-  "description": "The GET /api/a566 reply: the inputs, HOLD, NOM of each group, the buses and the error.\n\nWhy: the face polls it, and the signal path and the parameters read it.",
+  "description": "The GET /api/a566 reply: the inputs, HOLD, NOM (Number of Open Microphones) of each group, the buses and the error.\n\nWhy: the face polls it, and the signal path and the parameters read it.",
   "type": "object",
   "required": [
     "buses",
@@ -20,7 +20,7 @@
       }
     },
     "hold": {
-      "description": "LAST MIC HOLD: in silence the gains stay where the last talker left them.",
+      "description": "LAST MICROPHONE HOLD: in silence the gains stay where the last talker left them.",
       "type": "boolean"
     },
     "nom": {
@@ -39,7 +39,7 @@
       }
     },
     "gate_off_db": {
-      "description": "GATED: OFF ATTENUATION, dB (−80 … 0), how far a closed mic goes down.",
+      "description": "GATED: OFF ATTENUATION, decibels (−80 … 0), how far a closed microphone goes down.",
       "type": "number",
       "format": "double"
     },
@@ -87,7 +87,7 @@
           "type": "string"
         },
         "flow": {
-          "description": "The MXL flow of the input (\"\" for none).",
+          "description": "The MXL (Media eXchange Layer) flow of the input (\"\" for none).",
           "type": "string"
         },
         "label": {
@@ -95,12 +95,12 @@
           "type": "string"
         },
         "sens_db": {
-          "description": "SENSITIVITY, dB (−20 … +20).",
+          "description": "SENSITIVITY, decibels (−20 … +20).",
           "type": "number",
           "format": "double"
         },
         "weight_db": {
-          "description": "WEIGHT, dB (−20 … +10).",
+          "description": "WEIGHT, decibels (−20 … +10).",
           "type": "number",
           "format": "double"
         },
@@ -120,7 +120,7 @@
           "$ref": "#/definitions/Group"
         },
         "duck_db": {
-          "description": "The dip of the DUCKER, dB (−40 … 0).",
+          "description": "The dip of the DUCKER, decibels (−40 … 0).",
           "type": "number",
           "format": "double"
         },
@@ -143,7 +143,7 @@
           "format": "double"
         },
         "gain_db": {
-          "description": "The automix gain now, dB (−120 for none).",
+          "description": "The automix gain now, decibels (−120 for none).",
           "type": "number",
           "format": "double"
         }
@@ -183,7 +183,7 @@
           "type": "string"
         },
         "out_db": {
-          "description": "OUTPUT, dB (−80 = OFF … +10).",
+          "description": "OUTPUT, decibels (−80 = OFF … +10).",
           "type": "number",
           "format": "double"
         },

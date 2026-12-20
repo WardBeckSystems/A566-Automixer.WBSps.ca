@@ -25,16 +25,16 @@
           "minimum": 0.0
         },
         "flow": {
-          "description": "The MXL flow (\"\" for none). It cannot be a bus of the rack.",
+          "description": "The MXL (Media eXchange Layer) flow (\"\" for none). It cannot be a bus of the rack.",
           "type": "string"
         },
         "sens_db": {
-          "description": "SENSITIVITY, dB (−20 … +20).",
+          "description": "SENSITIVITY, decibels (−20 … +20).",
           "type": "number",
           "format": "double"
         },
         "weight_db": {
-          "description": "WEIGHT, dB (−20 … +10).",
+          "description": "WEIGHT, decibels (−20 … +10).",
           "type": "number",
           "format": "double"
         },
@@ -54,7 +54,7 @@
           "$ref": "#/definitions/Group"
         },
         "duck_db": {
-          "description": "The dip of the DUCKER, dB (−40 … 0).",
+          "description": "The dip of the DUCKER, decibels (−40 … 0).",
           "type": "number",
           "format": "double"
         },
@@ -94,7 +94,7 @@
           }
         },
         {
-          "description": "BUS n only: {\"n\": bool}, n 1 … 4.",
+          "description": "BUS n only: {\"n\": boolean}, n 1 … 4.",
           "type": "object",
           "additionalProperties": {
             "type": "boolean"
@@ -107,7 +107,7 @@
       "type": "object",
       "properties": {
         "hold": {
-          "description": "LAST MIC HOLD.",
+          "description": "LAST MICROPHONE HOLD.",
           "type": "boolean"
         },
         "bus": {
@@ -117,7 +117,7 @@
           "minimum": 0.0
         },
         "out_db": {
-          "description": "OUTPUT, dB (−80 = OFF … +10). It needs `bus`.",
+          "description": "OUTPUT, decibels (−80 = OFF … +10). It needs `bus`.",
           "type": "number",
           "format": "double"
         },
@@ -129,7 +129,7 @@
           }
         },
         "gate_off_db": {
-          "description": "GATED: OFF ATTENUATION, dB (−80 … 0).",
+          "description": "GATED: OFF ATTENUATION, decibels (−80 … 0).",
           "type": "number",
           "format": "double"
         }

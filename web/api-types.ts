@@ -7,19 +7,19 @@
  */
 
 /**
- * The GET /api/a566 reply: the inputs, HOLD, NOM of each group, the buses and the error.
+ * The GET /api/a566 reply: the inputs, HOLD, NOM (Number of Open Microphones) of each group, the buses and the error.
  *
  * Why: the face polls it, and the signal path and the parameters read it.
  */
 export interface A566 {
   channels: AmCh[];
-  /** LAST MIC HOLD: in silence the gains stay where the last talker left them. */
+  /** LAST MICROPHONE HOLD: in silence the gains stay where the last talker left them. */
   hold: boolean;
   /** NOM of each automixer A, B, C: the number of open microphones the mix is equal to. */
   nom: Record<string, number>;
   /** GATED (true) or gain SHARING (false), for each group A, B, C (XTM#132). */
   gated: Record<string, boolean>;
-  /** GATED: OFF ATTENUATION, dB (−80 … 0), how far a closed mic goes down. */
+  /** GATED: OFF ATTENUATION, decibels (−80 … 0), how far a closed microphone goes down. */
   gate_off_db: number;
   buses: Bus[];
   /** The last error ("" for none). */
@@ -32,13 +32,13 @@ export interface AmCh {
   ch: number;
   /** HOST, SIDEKICK, GUEST 1 … 4, REMOTE 1, 2. */
   name: string;
-  /** The MXL flow of the input ("" for none). */
+  /** The MXL (Media eXchange Layer) flow of the input ("" for none). */
   flow: string;
   /** The name of the flow, as its sender gives it. */
   label: string;
-  /** SENSITIVITY, dB (−20 … +20). */
+  /** SENSITIVITY, decibels (−20 … +20). */
   sens_db: number;
-  /** WEIGHT, dB (−20 … +10). */
+  /** WEIGHT, decibels (−20 … +10). */
   weight_db: number;
   /** FOCUS 0 … 1: the whole band … the voice band only. */
   focus: number;
@@ -46,7 +46,7 @@ export interface AmCh {
   /** In the automix (false: removed, straight through). */
   auto: boolean;
   group: Group;
-  /** The dip of the DUCKER, dB (−40 … 0). */
+  /** The dip of the DUCKER, decibels (−40 … 0). */
   duck_db: number;
   /** The mix assigns, BUS 1 … 4. */
   buses: boolean[];
@@ -54,7 +54,7 @@ export interface AmCh {
   dialog: boolean;
   /** The peak of the input after SENSITIVITY, dBFS (−120 for silence). */
   dbfs: number;
-  /** The automix gain now, dB (−120 for none). */
+  /** The automix gain now, decibels (−120 for none). */
   gain_db: number;
 }
 
@@ -65,7 +65,7 @@ export type Group = "A" | "B" | "C" | "X";
 export interface Bus {
   /** The MXL flow of the bus (wbs-a566-bus1 … 4). */
   flow: string;
-  /** OUTPUT, dB (−80 = OFF … +10). */
+  /** OUTPUT, decibels (−80 = OFF … +10). */
   out_db: number;
   /** The peak of the bus, dBFS. */
   dbfs: number;
@@ -78,11 +78,11 @@ export type A566Post = AmChSet | RackSet;
 export interface AmChSet {
   /** The input, 1 … 8. */
   ch: number;
-  /** The MXL flow ("" for none). It cannot be a bus of the rack. */
+  /** The MXL (Media eXchange Layer) flow ("" for none). It cannot be a bus of the rack. */
   flow?: string;
-  /** SENSITIVITY, dB (−20 … +20). */
+  /** SENSITIVITY, decibels (−20 … +20). */
   sens_db?: number;
-  /** WEIGHT, dB (−20 … +10). */
+  /** WEIGHT, decibels (−20 … +10). */
   weight_db?: number;
   /** FOCUS, 0 … 1. */
   focus?: number;
@@ -90,7 +90,7 @@ export interface AmChSet {
   /** In the automix. */
   auto?: boolean;
   group?: Group;
-  /** The dip of the DUCKER, dB (−40 … 0). */
+  /** The dip of the DUCKER, decibels (−40 … 0). */
   duck_db?: number;
   buses?: BusesSet;
 }
@@ -100,14 +100,14 @@ export type BusesSet = boolean[] | Record<string, boolean>;
 
 /** A change to the rack: HOLD, and / or the OUTPUT of one bus. Why: the HOLD key and the BUS OUTPUT knobs send it. */
 export interface RackSet {
-  /** LAST MIC HOLD. */
+  /** LAST MICROPHONE HOLD. */
   hold?: boolean;
   /** The bus of `out_db`, 1 … 4. */
   bus?: number;
-  /** OUTPUT, dB (−80 = OFF … +10). It needs `bus`. */
+  /** OUTPUT, decibels (−80 = OFF … +10). It needs `bus`. */
   out_db?: number;
   /** GATED (true) or SHARING (false), by group letter: {"A": true} (XTM#132). */
   gated?: Record<string, boolean>;
-  /** GATED: OFF ATTENUATION, dB (−80 … 0). */
+  /** GATED: OFF ATTENUATION, decibels (−80 … 0). */
   gate_off_db?: number;
 }
