@@ -35,10 +35,16 @@ impl Plugin for A566Plugin {
     }
 }
 
+/// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL flows it makes.
+///
+/// Why: the SDP and the NMOS senders tag each flow with its app, its domain and the domain's shape.
+pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "AUTOMIX", model: "A566", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-a566-bus"] };
+
 /// Plugs the automatic mixer into the host: the route, the signal path, the parameters and the start.
 ///
 /// Why: the host calls it once when the Tap starts.
 pub fn plug() {
+    wbs_plugin::shape::declare(&APP);
     wbs_plugin::register(&A566Plugin);
     wbs_plugin::path::provide(hop);
     wbs_plugin::params::declare(params());
@@ -183,5 +189,12 @@ mod tests {
         set(&mut r, serde_json::json!({"ch": 2, "buses": {"2": false}}));
         let (has, w) = on(&r, 1, "mic-2");
         assert!(!has && !w.contains("mic-2"), "taken from BUS 2: {w}");
+    }
+
+    #[test]
+    fn declares_itself() {
+        wbs_plugin::shape::declare(&super::APP);
+        let a = wbs_plugin::shape::app_of("wbs-a566-bus2").expect("wbs-a566-bus2 has its app");
+        assert_eq!((a.name, a.domain), ("AUTOMIX", wbs_plugin::shape::Domain::Mixers));
     }
 }
