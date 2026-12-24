@@ -58,7 +58,7 @@ const off = () => (a566.online ? '' : ' disabled');
  */
 function pick(channel: AmCh): string {
   // The options of the flows are made once and shared by each selector. Only the selected flow shows until it opens (XTM (Ward-Beck XTM console) #65).
-  const { attr: attributes, opts: options } = flowOptions('a566', (flow) => OWN.includes(flow.id), channel.flow);
+  const { attribute: attributes, options: options } = flowOptions('a566', (flow) => OWN.includes(flow.id), channel.flow);
   const lost = channel.flow && !racks.flows.some((flow) => flow.id === channel.flow) ? `<option value="${escapeHtml(channel.flow)}" selected>${escapeHtml(channel.label || channel.flow)}</option>` : '';
   return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeHtml(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${channel.name} —` : 'no TAP'}</option>${lost}${options}</select>`;
 }
