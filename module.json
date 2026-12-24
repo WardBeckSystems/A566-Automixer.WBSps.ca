@@ -32,8 +32,8 @@
       "io": { "in": "audio", "out": "audio" },
       "guide": [
         "WATCH the amber light: who has the mix.",
-        "READ each bar: the gain of one input.",
-        "PATCH a pilot tone to a meter to see its gain elsewhere."
+        "WATCH each bar: one input's gain.",
+        "WATCH a pilot tone on another meter."
       ]
     }
   ]
