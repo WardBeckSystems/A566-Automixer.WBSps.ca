@@ -31,7 +31,7 @@ export const GROUPS = ['A', 'B', 'C', 'X'] as const;
 /** The number of mix assign buses. */
 export const BUSES = 4;
 /** The outputs of the rack, BUS 1 … 4. Why: an input must not take them (a loop). */
-export const OWN = [1, 2, 3, 4].map((busNumber) => `wbs-a566-bus${busNumber}`);
+export const OWN = [...[1, 2, 3, 4].map((busNumber) => `wbs-a566-bus${busNumber}`), ...NAMES.map((_, inputIndex) => `wbs-a566-pilot${inputIndex + 1}`)];
 
 /** Gives input `ch` with the defaults of the TAP. Why: the face draws the rack before the first poll. */
 const fresh = (channelNumber: number): AmCh => ({ ch: channelNumber, name: NAMES[channelNumber - 1], flow: '', label: '', sens_db: 0, weight_db: 0, focus: 0.5, mute: false, auto: true, group: 'A', duck_db: -15, buses: [true, false, false, false], dialog: false, dbfs: -120, gain_db: -120 });

@@ -54,6 +54,10 @@
 //! Four transmitters, wbs-a566-bus1 … 4 ("D4N BUS n", 1 channel each): the sum of the inputs on the bus, each at
 //! its gain, × the OUTPUT of the bus (−80 = OFF … +10 decibels).
 //!
+//! Eight pilot tones, wbs-a566-pilot1 … 8 ("D4N HOST PILOT" …, 1 channel each): a 1 kHz sine whose level is the input's
+//! automix gain (gain 1 = −18 dBFS, 0 on a VU (Volume Unit) meter; off or no input = silence). Why: user, 2026-12-24:
+//! "each gain reduction meter should export a pilot tone that can drive other meters showing the priority".
+//!
 //! API:
 //! - GET  /api/a566: `{channels: [{ch, name, flow, label, sens_db, weight_db, focus, mute, auto, group: "A"…"X",`
 //!   `duck_db, buses: [bool ×4], dialog, dbfs, gain_db}] ×8, hold, nom: {A, B, C}, gated: {A, B, C}, gate_off_db,`
@@ -127,6 +131,26 @@ pub fn bus_flow(bus_index: usize) -> String {
 /// Gives the label of bus `j` (0 … 3): "D4N BUS <j+1>". Why: the router and the meters show this label.
 fn bus_label(bus_index: usize) -> String {
     format!("D4N BUS {}", bus_index + 1)
+}
+/// Gives the MXL flow id of the pilot tone of input `input_index` (0 … 7): "wbs-a566-pilot<n>".
+pub fn pilot_flow(input_index: usize) -> String {
+    format!("wbs-a566-pilot{}", input_index + 1)
+}
+/// The frequency of a pilot tone, hertz.
+const PILOT_HERTZ: f64 = 1000.0;
+/// The amplitude of a pilot tone at gain 1: −18 dBFS (decibels relative to full scale).
+const PILOT_AMPLITUDE: f64 = 0.125_892_541_179_416_73;
+/// Gives a block of a pilot tone, `frame_count` frames from frame `start_frame`, its amplitude ramped from the gain
+/// `gain_start` to `gain_end` (no zipper noise).
+fn pilot_block(gain_start: f64, gain_end: f64, start_frame: u64, frame_count: usize) -> Vec<f64> {
+    (0..frame_count)
+        .map(|frame_index| {
+            let gain = gain_start + (gain_end - gain_start) * (frame_index + 1) as f64 / frame_count as f64;
+            // 48 frames are one period of 1 kHz at 48 kHz: the phase stays exact however long the Tap runs
+            let phase = ((start_frame + frame_index as u64) % (RATE as u64 / PILOT_HERTZ as u64)) as f64 * PILOT_HERTZ / RATE as f64;
+            gain * PILOT_AMPLITUDE * (std::f64::consts::TAU * phase).sin()
+        })
+        .collect()
 }
 /// The sample rate of the rack, hertz. Why: the mixer and the output flows run at 48 kHz.
 const RATE: u32 = 48000;
@@ -263,6 +287,7 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
             kind: "automix-input".into(),
             on: !input.mute && !input.flow.is_empty(),
             reads: (!input.flow.is_empty()).then(|| input.flow.clone()).into_iter().collect(),
+            writes: vec![pilot_flow(input_index)],
             endpoints: vec![format!("/api/a566#ch{}", input_index + 1)],
             extra: json!({"auto": input.auto, "mute": input.mute, "group": GROUPS[input.group.min(DUCKER)], "buses": input.buses, "dialog": rack_state.mix.dialog(input_index)}),
             ..Default::default()
@@ -387,6 +412,17 @@ mod tests {
         assert_eq!(ids, ["ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "ch8", "bus1", "bus2", "bus3", "bus4"]);
         assert_eq!((device_list[0].label.as_str(), device_list[0].kind.as_str()), ("HOST", "automix-input"));
         assert_eq!(device_list[11].writes, [bus_flow(3)]);
+    }
+
+    /// A pilot tone is −18 dBFS at gain 1, follows the gain, is silent at 0, and runs on from block to block.
+    #[test]
+    fn a_pilot_tone_carries_the_gain() {
+        let peak = |block: &[f64]| block.iter().fold(0.0_f64, |high, sample| high.max(sample.abs()));
+        assert!((peak(&pilot_block(1.0, 1.0, 0, 480)) - PILOT_AMPLITUDE).abs() < 1e-9);
+        assert!((peak(&pilot_block(0.5, 0.5, 0, 480)) - PILOT_AMPLITUDE / 2.0).abs() < 1e-9);
+        assert_eq!(peak(&pilot_block(0.0, 0.0, 0, 480)), 0.0);
+        let whole = pilot_block(1.0, 1.0, 0, 100);
+        assert_eq!([pilot_block(1.0, 1.0, 0, 37), pilot_block(1.0, 1.0, 37, 63)].concat(), whole);
     }
 
     /// Checks that an input is AUTO by default, MAN without AUTO, and OFF with MUTE.

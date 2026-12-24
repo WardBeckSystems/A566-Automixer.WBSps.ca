@@ -43,3 +43,12 @@
 /* AUTO: the same lamp push-button as CH ON, its own legend (auto-lit.svg / auto-dark.svg) */
 .am-mod .wr-chon.am-auto { background-image: url("./auto-dark.svg"); }
 .am-mod .wr-chon.am-auto.lit { background-image: url("./auto-lit.svg"); }
+/* D4N-F, the focus module: eight gain meters (green, from the foot), a lamp on who has the mix, FOCUS % under each */
+.am-who { display: block; width: 96%; height: 44px; flex: none; }
+.am-who svg { display: block; width: 100%; height: 100%; }
+.am-focus-cols { flex: 1 1 auto; min-height: 80px; display: flex; gap: 3px; justify-content: center; width: 100%; }
+.am-focus-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.am-focus-col .ir-led { width: 10px; height: 10px; flex: none; }
+.am-gain { --gain: 0; position: relative; display: block; flex: 1 1 auto; width: 11px; background: #08090b; border-radius: 2px; box-shadow: inset 0 0 0 1px #000; }
+.am-gain > i { position: absolute; left: 1px; right: 1px; bottom: 1px; height: calc(100% - 2px); transform: scaleY(var(--gain)); transform-origin: bottom; background: #12a84e; border-radius: 1px; transition: transform 60ms linear; }
+.am-focus-value { font: 700 8px/1 ui-monospace, monospace; color: var(--wbs-ink, #e6eaee); }

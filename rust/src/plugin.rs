@@ -38,7 +38,7 @@ impl Plugin for A566Plugin {
 /// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL (Media eXchange Layer) flows it makes.
 ///
 /// Why: the SDP (Session Description Protocol) and the NMOS (Networked Media Open Specifications) senders tag each flow with its app, its domain and the domain's shape.
-pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "AUTOMIX", model: "D4N", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-a566-bus"] };
+pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "AUTOMIX", model: "D4N", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-a566-bus", "wbs-a566-pilot"] };
 
 /// Plugs the automatic mixer into the host: the route, the signal path, the parameters and the start.
 ///

@@ -19,6 +19,22 @@
         "WATCH DIALOG light when you talk.",
         "WATCH REDUCTION get small while you talk."
       ]
+    },
+    {
+      "model": "D4N-F",
+      "name": "Automatic Mixer Focus Meter",
+      "does": "SHOWS WHO HAS THE MIX NOW",
+      "view": "a566",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/A566-Automixer.WBSps.ca", "path": "rust/src", "crate": "wbs-a566" },
+      "engine": { "plugin": "a566", "device": ["ch*"] },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "WATCH the amber light: who has the mix.",
+        "READ each bar: the gain of one input.",
+        "PATCH a pilot tone to a meter to see its gain elsewhere."
+      ]
     }
   ]
 }

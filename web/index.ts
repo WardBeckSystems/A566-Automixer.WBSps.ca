@@ -14,7 +14,8 @@ import { patchRack } from '../../src/modules/rack-patch';
 import { racks } from '../../src/audio/engine/racks';
 import { shownFrames, drawWhenShown } from '../../src/modules/visible-loop';
 import { a566, NAMES } from './a566';
-import { a566Html, amTapes } from './a566-module';
+import { a566Html, a566FocusHtml, amTapes } from './a566-module';
+import { dotNameSvg } from '../../src/views/xtm/lib/dot-name';
 import { editTape, tapeBusy } from '../../src/modules/masking-tape';
 import { onState } from '../../src/state/statebase';
 
@@ -91,8 +92,30 @@ export class A566View {
   private render(): void {
     if (this.held || tapeBusy(this.element)) return;
     // Only the modules that changed are drawn again (src/modules/rack-patch.ts).
-    patchRack(this.element, `<div class="wbs-bay am-bay">${NAMES.map((_, moduleIndex) => a566Html(moduleIndex + 1)).join('')}</div>`);
+    patchRack(this.element, `<div class="wbs-bay am-bay">${NAMES.map((_, moduleIndex) => a566Html(moduleIndex + 1)).join('')}${a566FocusHtml()}</div>`);
     this.stamp = -1;
+  }
+
+  /**
+   * Paints the focus module: each input's gain (30 decibels down … full) and FOCUS, and who has the mix now: of the
+   * automixed inputs that are talking, the one with the most gain.
+   */
+  private paintFocus(): void {
+    const talking = a566.state.channels.filter((channel) => a566.online && !!channel.flow && channel.dialog && !channel.mute && channel.auto && channel.group !== 'X');
+    const leader = talking.sort((first, second) => second.gain_db - first.gain_db)[0];
+    for (const channel of a566.state.channels) {
+      const column = this.element.querySelector<HTMLElement>(`[data-am-focus="${channel.ch}"]`);
+      if (!column) continue;
+      const live = a566.online && !!channel.flow && !channel.mute;
+      column.querySelector<HTMLElement>('.am-gain')!.style.setProperty('--gain', (live ? Math.max(0, Math.min(1, 1 + channel.gain_db / 30)) : 0).toFixed(3));
+      column.querySelector('.ir-led')!.classList.toggle('lit', channel.ch === leader?.ch);
+      const value = column.querySelector<HTMLElement>('.am-focus-value')!, percent = String(Math.round(channel.focus * 100));
+      if (value.textContent !== percent) value.textContent = percent;
+      column.title = `${amTapes.text[String(channel.ch)] || channel.name}: gain ${live ? `${channel.gain_db.toFixed(1)} dB` : 'off'}, FOCUS ${percent} %`;
+    }
+    const screen = this.element.querySelector<HTMLElement>('[data-am-who]');
+    const name = leader ? amTapes.text[String(leader.ch)] || leader.name : '';
+    if (screen && screen.dataset.dm !== name) { screen.dataset.dm = name; screen.innerHTML = dotNameSvg(name, 8, 'yellow'); }
   }
 
   /**
@@ -117,5 +140,6 @@ export class A566View {
       const reduction = !live ? 0 : channel.mute ? 1 : Math.max(0, Math.min(1, -channel.gain_db / 30));
       module.querySelector<HTMLElement>('[data-am-red]')?.style.setProperty('--red', reduction.toFixed(3));
     }
+    this.paintFocus();
   }
 }

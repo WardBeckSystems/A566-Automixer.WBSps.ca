@@ -13,7 +13,7 @@
 //! The names of the structs are the names of the TypeScript types.
 
 use crate::types::Group;
-use crate::{bus_flow, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_RANGE, GROUPS, INPUTS, NAMES, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
+use crate::{bus_flow, pilot_flow, BUSES, DUCKER, DUCK_RANGE, GATE_OFF_RANGE, GROUPS, INPUTS, NAMES, OUT_RANGE, SENS_RANGE, WEIGHT_RANGE};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -129,7 +129,7 @@ pub fn parse(body_fields: &Map<String, Value>) -> Result<A566Post, String> {
             None => None,
             Some(flow_id) => {
                 let flow_id = flow_id.as_str().ok_or("flow must be a flow id or \"\"")?.trim().to_string();
-                if (0..BUSES).any(|bus_index| bus_flow(bus_index) == flow_id) {
+                if (0..BUSES).any(|bus_index| bus_flow(bus_index) == flow_id) || (0..INPUTS).any(|input_index| pilot_flow(input_index) == flow_id) {
                     return Err(format!("{} cannot take the bucket's own output", NAMES[channel - 1]));
                 }
                 Some(flow_id)

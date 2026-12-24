@@ -1,6 +1,6 @@
 {
   "views": [
-    {"view": "a566", "minModules": 8, "models": ["D4N"]}
+    {"view": "a566", "minModules": 9, "models": ["D4N", "D4N-F"]}
   ],
   "rust": {"crates": ["wbs-a566"]},
   "api": [

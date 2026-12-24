@@ -5,7 +5,7 @@
 //! `worker` from `start`.
 
 use crate::automix::decibels_to_gain;
-use crate::{bus_flow, bus_label, out_gain, rack, Rack, Setup, BUSES, DUCKER, INPUTS, NAMES, RATE, FLOW_REVISION, SENS_RANGE, WEIGHT_RANGE};
+use crate::{bus_flow, bus_label, out_gain, pilot_block, pilot_flow, rack, Rack, Setup, BUSES, DUCKER, INPUTS, NAMES, RATE, FLOW_REVISION, SENS_RANGE, WEIGHT_RANGE};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -99,6 +99,19 @@ fn ensure_outputs() -> Vec<Arc<MxlFlow>> {
     rack_state.outputs.clone()
 }
 
+/// Makes the eight pilot tone flows (wbs-a566-pilot1 … 8), and gives them.
+fn make_pilots() -> Vec<Arc<MxlFlow>> {
+    let mxl_engine = engine();
+    (0..INPUTS)
+        .map(|input_index| {
+            let (id, label) = (pilot_flow(input_index), format!("D4N {} PILOT", NAMES[input_index]));
+            let flow = Arc::new(MxlFlow::new(&mxl_engine.shm_base_dir(), &mxl_engine.domain_id(), &id, &label, RATE, 1, RATE as usize * RING_S, 256, "rack"));
+            wbs_mxl::register_flow(flow.clone());
+            flow
+        })
+        .collect()
+}
+
 /// Gives the frames to mix now (0: wait): an input that gives frames in real time is the clock, else the wall clock
 /// (wbs_rackio lead.rs).
 ///
@@ -128,6 +141,9 @@ pub(crate) fn worker() {
     let mut pace = Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST);
     let mut go = [1.0; BUSES];
     let outputs = ensure_outputs();
+    let pilots = make_pilots();
+    let mut pilot_gains = [0.0; INPUTS];
+    let mut pilot_frame = 0u64;
     loop {
         let now_revision = FLOW_REVISION.load(Ordering::Acquire);
         if now_revision != seen_revision {
@@ -185,6 +201,7 @@ pub(crate) fn worker() {
         let raw: Vec<Vec<f64>> = readers.iter_mut().map(|reader| if reader.reader.is_some() { reader.take(frame_count) } else { Vec::new() }).collect();
         let heard_in = raw.iter().any(|block| loud_slice(block));
         let mut mixed = vec![vec![0.0; frame_count]; BUSES];
+        let pilot_targets: [f64; INPUTS];
         {
             let mut rack_state = lock(rack());
             let Rack { inputs, mix, hold, output_decibels: out_db, out_peak, gated, gate_off_decibels: gate_off_db, .. } = &mut *rack_state;
@@ -215,6 +232,8 @@ pub(crate) fn worker() {
                 gate_off_decibels: *gate_off_db,
             };
             mix.mix(&trimmed, &setup, *hold, &mut mixed);
+            // an input that is off or has no audio has a silent pilot, whatever gain it held
+            pilot_targets = std::array::from_fn(|input_index| if inputs[input_index].mute || trimmed[input_index].is_empty() { 0.0 } else { mix.gain[input_index] });
             // The OUTPUT of each bus, ramped across the block.
             for bus_index in 0..BUSES {
                 let gain_end = out_gain(out_db[bus_index]);
@@ -228,6 +247,12 @@ pub(crate) fn worker() {
         for (flow, block) in outputs.iter().zip(&mixed) {
             wbs_mxl::write_planar(flow, std::slice::from_ref(block));
         }
+        for (input_index, flow) in pilots.iter().enumerate() {
+            let block = pilot_block(pilot_gains[input_index], pilot_targets[input_index], pilot_frame, frame_count);
+            pilot_gains[input_index] = pilot_targets[input_index];
+            wbs_mxl::write_planar(flow, std::slice::from_ref(&block));
+        }
+        pilot_frame += frame_count as u64;
         // On the wall clock (no input runs) a pass each 5 milliseconds is enough.
         // Sound in or out keeps the short pace; at rest one pass each 20 milliseconds.
         let wait = pace.after(heard_in || mixed.iter().any(|block| loud_slice(block)), Instant::now());

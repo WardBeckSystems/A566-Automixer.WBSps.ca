@@ -38,7 +38,7 @@ import { maskingTape, tapeStore } from '../../src/modules/masking-tape';
  * Why: the user asked for it (user, 2026-12-09: "the name should be on masking tape"). index.ts edits the tapes.
  */
 export const amTapes = tapeStore('xtm.a566');
-import { a566, OWN, WEIGHT_MINIMUM, WEIGHT_MAXIMUM, DUCK_MINIMUM, DUCK_MAXIMUM, BUSES, type AmCh } from './a566';
+import { a566, NAMES, OWN, WEIGHT_MINIMUM, WEIGHT_MAXIMUM, DUCK_MINIMUM, DUCK_MAXIMUM, BUSES, type AmCh } from './a566';
 
 /** Escapes text for HTML. Why: flow labels and names go into the HTML. */
 const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
@@ -115,5 +115,25 @@ export function a566Html(moduleNumber: number): string {
     </div>
     ${maskingTape(amTapes, String(moduleNumber), channel.name, { cls: 'mf-name am-name' })}
     <div class="wbs-mod-does">AUTOMIX</div>
+  </section>`;
+}
+
+/**
+ * Gives the HTML of the focus module, beside the eight: a meter for each input's gain (what its pilot tone carries), its
+ * FOCUS setting, and the name of who has the mix now.
+ *
+ * Why: user, 2026-12-24: "the audo mix here should subscribe to all those levle tones and the focus and the indication
+ * of who is in focus now".
+ */
+export function a566FocusHtml(): string {
+  const columns = NAMES.map((name, inputIndex) => `<div class="am-focus-col" data-am-focus="${inputIndex + 1}" title="${escapeHtml(name)}">
+      <i class="ir-led ir-led-amber"></i><i class="am-gain"><i></i></i><span class="am-lbl">${inputIndex + 1}</span><span class="am-focus-value">–</span></div>`).join('');
+  return `<section class="wbs-mod am-mod am-focus${a566.online ? '' : ' ir-idle'}" aria-label="D4N FOCUS">
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>D4N-F</span></div>
+    <span class="am-who" data-am-who></span>
+    <span class="am-lbl">IN FOCUS</span>
+    <div class="am-focus-cols">${columns}</div>
+    <span class="am-lbl">GAIN · FOCUS %</span>
+    <div class="wbs-mod-does">FOCUS</div>
   </section>`;
 }
