@@ -51,7 +51,7 @@
 //! NOM (Number of Open Microphones) is the number of open microphones that the mix is equal to: 1 / Σ share² (1: one voice has all of it; N: all
 //! are equal).
 //!
-//! Four transmitters, wbs-a566-bus1 … 4 ("A566 BUS n", 1 channel each): the sum of the inputs on the bus, each at
+//! Four transmitters, wbs-a566-bus1 … 4 ("D4N BUS n", 1 channel each): the sum of the inputs on the bus, each at
 //! its gain, × the OUTPUT of the bus (−80 = OFF … +10 decibels).
 //!
 //! API:
@@ -124,9 +124,9 @@ pub const DUCK_RANGE: [f64; 2] = [-40.0, 0.0];
 pub fn bus_flow(bus_index: usize) -> String {
     format!("wbs-a566-bus{}", bus_index + 1)
 }
-/// Gives the label of bus `j` (0 … 3): "A566 BUS <j+1>". Why: the router and the meters show this label.
+/// Gives the label of bus `j` (0 … 3): "D4N BUS <j+1>". Why: the router and the meters show this label.
 fn bus_label(bus_index: usize) -> String {
-    format!("A566 BUS {}", bus_index + 1)
+    format!("D4N BUS {}", bus_index + 1)
 }
 /// The sample rate of the rack, hertz. Why: the mixer and the output flows run at 48 kHz.
 const RATE: u32 = 48000;

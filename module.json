@@ -1,7 +1,7 @@
 {
   "modules": [
     {
-      "model": "A566",
+      "model": "D4N",
       "name": "Automatic Microphone Mixer",
       "does": "OPENS THE MIC OF WHO TALKS",
       "view": "a566",

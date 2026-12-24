@@ -90,8 +90,8 @@ function gate(channel: AmCh): string {
 export function a566Html(moduleNumber: number): string {
   const channel = a566.channel(moduleNumber);
   const weight = channel.weight_db, focusPercent = Math.round(channel.focus * 100);
-  return `<section class="wbs-mod am-mod${a566.online ? '' : ' ir-idle'}${channel.mute ? ' am-muted' : ''}" data-am-mod="${moduleNumber}" aria-label="${escapeHtml(`A566 ${channel.name}`)}">
-    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>A566</span></div>
+  return `<section class="wbs-mod am-mod${a566.online ? '' : ' ir-idle'}${channel.mute ? ' am-muted' : ''}" data-am-mod="${moduleNumber}" aria-label="${escapeHtml(`D4N ${channel.name}`)}">
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>D4N</span></div>
     ${pick(channel)}
     <span class="am-dialog"><i class="ir-led ir-led-green" data-am-dialog title="DIALOG: someone talking into it (the voice band over the microphone's own noise)"></i><span class="am-lbl">DIALOG</span>${gate(channel)}</span>
     <div class="am-bars" title="the input (green) and REDUCTION (amber, from the top: how far the automixer has it down)">

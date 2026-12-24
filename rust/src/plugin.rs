@@ -38,7 +38,7 @@ impl Plugin for A566Plugin {
 /// The application, as it declares itself (wbs_plugin::shape): its name, model, domain and the MXL (Media eXchange Layer) flows it makes.
 ///
 /// Why: the SDP (Session Description Protocol) and the NMOS (Networked Media Open Specifications) senders tag each flow with its app, its domain and the domain's shape.
-pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "AUTOMIX", model: "A566", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-a566-bus"] };
+pub static APP: wbs_plugin::shape::App = wbs_plugin::shape::App { name: "AUTOMIX", model: "D4N", domain: wbs_plugin::shape::Domain::Mixers, flows: &["wbs-a566-bus"] };
 
 /// Plugs the automatic mixer into the host: the route, the signal path, the parameters and the start.
 ///
@@ -96,11 +96,11 @@ fn hop_in(status: &serde_json::Value, bus: usize) -> Option<wbs_plugin::path::Ho
     }
     if parts.is_empty() {
         // No input on the bus: it waits for one by design (idle on the signal map, XTM (Ward-Beck XTM console) #25).
-        return Some(hop.step(format!("A566 BUS {}: no input", bus + 1)).idle());
+        return Some(hop.step(format!("D4N BUS {}: no input", bus + 1)).idle());
     }
     let out = status["buses"][bus]["out_db"].as_f64().unwrap_or(0.0);
     Some(hop.step(parts.join("; ")).step(format!(
-        "Gain-shared (gᵢ = wᵢLᵢ / ΣwL) or gated per group{}, OUTPUT {}, onto A566 BUS {}",
+        "Gain-shared (gᵢ = wᵢLᵢ / ΣwL) or gated per group{}, OUTPUT {}, onto D4N BUS {}",
         if status["hold"].as_bool().unwrap_or(true) { ", LAST MIC HOLD" } else { "" },
         if out <= crate::OUT_RANGE[0] { "OFF".to_string() } else { format!("{out:+.1} dB") },
         bus + 1
@@ -115,15 +115,15 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
     use wbs_plugin::params::Param;
     const MODULE_NAME: &str = "a566";
     const ROUTE: &str = "/api/a566";
-    let mut parameters = vec![Param::boolean(MODULE_NAME, "a566/hold", "A566 · HOLD").read(ROUTE, "/hold").write(ROUTE, r#"{"hold": $v}"#).on_air()];
+    let mut parameters = vec![Param::boolean(MODULE_NAME, "a566/hold", "D4N · HOLD").read(ROUTE, "/hold").write(ROUTE, r#"{"hold": $v}"#).on_air()];
     // GATED or SHARING, each group A … C, and the OFF ATTENUATION of a closed microphone (XTM#132)
     for group in &crate::GROUPS[..crate::DUCKER] {
-        parameters.push(Param::boolean(MODULE_NAME, format!("a566/group/{group}/gated"), format!("A566 GROUP {group} · GATED")).read(ROUTE, format!("/gated/{group}")).write(ROUTE, format!(r#"{{"gated": {{"{group}": $v}}}}"#)).on_air());
+        parameters.push(Param::boolean(MODULE_NAME, format!("a566/group/{group}/gated"), format!("D4N GROUP {group} · GATED")).read(ROUTE, format!("/gated/{group}")).write(ROUTE, format!(r#"{{"gated": {{"{group}": $v}}}}"#)).on_air());
     }
-    parameters.push(Param::number(MODULE_NAME, "a566/gate_off", "A566 · OFF ATTENUATION", crate::GATE_OFF_RANGE[0], crate::GATE_OFF_RANGE[1], "dB", 0.5).read(ROUTE, "/gate_off_db").write(ROUTE, r#"{"gate_off_db": $v}"#));
+    parameters.push(Param::number(MODULE_NAME, "a566/gate_off", "D4N · OFF ATTENUATION", crate::GATE_OFF_RANGE[0], crate::GATE_OFF_RANGE[1], "dB", 0.5).read(ROUTE, "/gate_off_db").write(ROUTE, r#"{"gate_off_db": $v}"#));
     for (input_index, name) in crate::NAMES.iter().enumerate() {
         let number = input_index + 1;
-        let (path_prefix, label_prefix, status_prefix) = (format!("a566/{number}"), format!("A566 {name}"), format!("/channels/{input_index}"));
+        let (path_prefix, label_prefix, status_prefix) = (format!("a566/{number}"), format!("D4N {name}"), format!("/channels/{input_index}"));
         let channel_body = |key: &str| format!(r#"{{"ch": {number}, "{key}": $v}}"#);
         parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/sens"), format!("{label_prefix} · SENSITIVITY"), crate::SENS_RANGE[0], crate::SENS_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/sens_db")).write(ROUTE, channel_body("sens_db")));
         parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/weight"), format!("{label_prefix} · WEIGHT"), crate::WEIGHT_RANGE[0], crate::WEIGHT_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/weight_db")).write(ROUTE, channel_body("weight_db")).on_air());
@@ -138,7 +138,7 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
         }
     }
     for bus_number in 1..=crate::BUSES {
-        parameters.push(Param::number(MODULE_NAME, format!("a566/bus/{bus_number}/level"), format!("A566 BUS {bus_number} · OUTPUT"), crate::OUT_RANGE[0], crate::OUT_RANGE[1], "dB", 0.1)
+        parameters.push(Param::number(MODULE_NAME, format!("a566/bus/{bus_number}/level"), format!("D4N BUS {bus_number} · OUTPUT"), crate::OUT_RANGE[0], crate::OUT_RANGE[1], "dB", 0.1)
             .read(ROUTE, format!("/buses/{}/out_db", bus_number - 1)).write(ROUTE, format!(r#"{{"bus": {bus_number}, "out_db": $v}}"#)).on_air());
     }
     parameters
