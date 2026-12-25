@@ -10,10 +10,12 @@
     "25": "Profile Disabled Report"
   },
   "models": [
-    "D4N"
+    "D4N",
+    "D4N-F"
   ],
   "names": [
-    "Automatic Microphone Mixer"
+    "Automatic Microphone Mixer",
+    "Automatic Mixer Focus Meter"
   ],
   "devices": [
     {
