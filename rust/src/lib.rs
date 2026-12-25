@@ -290,7 +290,6 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
             writes: vec![pilot_flow(input_index)],
             endpoints: vec![format!("/api/a566#ch{}", input_index + 1)],
             extra: json!({"auto": input.auto, "mute": input.mute, "group": GROUPS[input.group.min(DUCKER)], "buses": input.buses, "dialog": rack_state.mix.dialog(input_index)}),
-            ..Default::default()
         })
         .collect();
     device_list.extend((0..BUSES).map(|bus_index| wbs_plugin::Device {
