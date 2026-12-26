@@ -5,7 +5,7 @@
 //! the test `post_schema_is_current`) gives the face its TypeScript types (XTM (Ward-Beck XTM console) tools/gen-types.mjs →
 //! web/api-types.ts), so a key renamed here fails `npx tsc --noEmit` in the XTM.
 //!
-//! `parse` reads a body as loosely as `post` read it before: a switch takes any value (`wbs_pyshim::truthy`: the
+//! `parse` reads a body as loosely as `post` read it before: a switch takes any value (`wbs_values::is_switched_on`: the
 //! parameters of IS-07, IS-12 and LOGIC send 1 / 0 and "on"), a number is clamped to its range, `group` is any case,
 //! and `buses` is `[bool ×4]` or `{"n": bool}`. The error texts are the same. The test `typed_bodies_parse_back` sends
 //! each typed body through `parse`, so a key of the schema that `parse` does not read fails it.
@@ -111,12 +111,12 @@ fn buses(assigns_value: &Value) -> Result<BusesSet, String> {
         let mut assigns = BTreeMap::new();
         for (bus_number, on) in by_bus {
             bus_number.parse::<usize>().ok().filter(|bus_number| (1..=BUSES).contains(bus_number)).ok_or("buses {n: bool}: n is 1 … 4")?;
-            assigns.insert(bus_number.clone(), wbs_pyshim::truthy(on));
+            assigns.insert(bus_number.clone(), wbs_values::is_switched_on(on));
         }
         return Ok(BusesSet::Some(assigns));
     }
     let list = assigns_value.as_array().ok_or("buses must be [bool ×4] or {n: bool}")?;
-    Ok(BusesSet::All(list.iter().take(BUSES).map(wbs_pyshim::truthy).collect()))
+    Ok(BusesSet::All(list.iter().take(BUSES).map(wbs_values::is_switched_on).collect()))
 }
 
 /// Reads a POST /api/a566 body, whole, before anything changes.
@@ -147,7 +147,7 @@ pub fn parse(body_fields: &Map<String, Value>) -> Result<A566Post, String> {
             }
         };
         let buses = body_fields.get("buses").map(buses).transpose()?;
-        let (mute, auto) = (body_fields.get("mute").map(wbs_pyshim::truthy), body_fields.get("auto").map(wbs_pyshim::truthy));
+        let (mute, auto) = (body_fields.get("mute").map(wbs_values::is_switched_on), body_fields.get("auto").map(wbs_values::is_switched_on));
         return Ok(A566Post::Channel(AutomixChannelSet { channel, flow, sensitivity_decibels, weight_decibels, focus, mute, auto, group, duck_decibels, buses }));
     }
     let output_decibels = read_number(body_fields, "out_db", OUT_RANGE)?;
@@ -168,11 +168,11 @@ pub fn parse(body_fields: &Map<String, Value>) -> Result<A566Post, String> {
                 if !GROUPS[..DUCKER].contains(&letter.as_str()) {
                     return Err("gated: the groups are A, B and C".into());
                 }
-                gated_groups.insert(letter, wbs_pyshim::truthy(on));
+                gated_groups.insert(letter, wbs_values::is_switched_on(on));
             }
             Some(gated_groups)
         }
     };
     let gate_off_decibels = read_number(body_fields, "gate_off_db", GATE_OFF_RANGE)?;
-    Ok(A566Post::Rack(RackSet { hold: body_fields.get("hold").map(wbs_pyshim::truthy), bus, output_decibels, gated, gate_off_decibels }))
+    Ok(A566Post::Rack(RackSet { hold: body_fields.get("hold").map(wbs_values::is_switched_on), bus, output_decibels, gated, gate_off_decibels }))
 }
