@@ -1,0 +1,132 @@
+{
+ "format": 1,
+ "units": {
+  "api": {
+   "format": 1,
+   "unit": "api",
+   "status": "skipped",
+   "why": "--no-api",
+   "date": "2026-12-26T13:32:35Z",
+   "fingerprint": "cd0fc48bbc1cf11ac75f36b585fac5e10b88f68cf570b02ccf85024de7b09488",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "9b89ad8a39f299dd14a3c262fc71ea6d94d32148",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "d9ba37ce3e18"
+  },
+  "checks": {
+   "format": 1,
+   "unit": "checks",
+   "status": "skipped",
+   "why": "none listed",
+   "date": "2026-12-26T13:32:35Z",
+   "fingerprint": "cd0fc48bbc1cf11ac75f36b585fac5e10b88f68cf570b02ccf85024de7b09488",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "9b89ad8a39f299dd14a3c262fc71ea6d94d32148",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "d9ba37ce3e18"
+  },
+  "golden": {
+   "format": 1,
+   "unit": "golden",
+   "status": "pass",
+   "why": "1 view(s) as stored",
+   "date": "2026-12-26T13:32:35Z",
+   "fingerprint": "cd0fc48bbc1cf11ac75f36b585fac5e10b88f68cf570b02ccf85024de7b09488",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "9b89ad8a39f299dd14a3c262fc71ea6d94d32148",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "d9ba37ce3e18"
+  },
+  "links": {
+   "format": 1,
+   "unit": "links",
+   "status": "pass",
+   "why": "3 pages, 22 links, external skipped",
+   "date": "2026-12-26T13:32:35Z",
+   "fingerprint": "cd0fc48bbc1cf11ac75f36b585fac5e10b88f68cf570b02ccf85024de7b09488",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "9b89ad8a39f299dd14a3c262fc71ea6d94d32148",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "d9ba37ce3e18"
+  },
+  "rust": {
+   "format": 1,
+   "unit": "rust",
+   "status": "skipped",
+   "why": "--no-rust",
+   "date": "2026-12-26T13:32:35Z",
+   "fingerprint": "cd0fc48bbc1cf11ac75f36b585fac5e10b88f68cf570b02ccf85024de7b09488",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "9b89ad8a39f299dd14a3c262fc71ea6d94d32148",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "d9ba37ce3e18"
+  }
+ },
+ "sets": {
+  "d9ba37ce3e18": [
+   "A566.WBSps.ca/.github/workflows/links.yml",
+   "A566.WBSps.ca/LICENSE",
+   "A566.WBSps.ca/NOTICE",
+   "A566.WBSps.ca/README.md",
+   "A566.WBSps.ca/TEST.md",
+   "A566.WBSps.ca/docs/bucket.png",
+   "A566.WBSps.ca/docs/front.png",
+   "A566.WBSps.ca/docs/pcb.png",
+   "A566.WBSps.ca/midi/README.md",
+   "A566.WBSps.ca/midi/profile.json",
+   "A566.WBSps.ca/module-interface.json",
+   "A566.WBSps.ca/module.json",
+   "A566.WBSps.ca/rust/Cargo.toml",
+   "A566.WBSps.ca/rust/build.rs",
+   "A566.WBSps.ca/rust/examples/use_it.rs",
+   "A566.WBSps.ca/rust/schema/a566-post.schema.json",
+   "A566.WBSps.ca/rust/schema/a566.schema.json",
+   "A566.WBSps.ca/rust/src/api_tests.rs",
+   "A566.WBSps.ca/rust/src/automix.rs",
+   "A566.WBSps.ca/rust/src/body.rs",
+   "A566.WBSps.ca/rust/src/lib.rs",
+   "A566.WBSps.ca/rust/src/plugin.rs",
+   "A566.WBSps.ca/rust/src/store.rs",
+   "A566.WBSps.ca/rust/src/types.rs",
+   "A566.WBSps.ca/rust/src/worker.rs",
+   "A566.WBSps.ca/rust/tests/golden.rs",
+   "A566.WBSps.ca/rust/tests/golden/ducker.json",
+   "A566.WBSps.ca/rust/tests/golden/four-talkers.json",
+   "A566.WBSps.ca/rust/tests/golden/gated-last-mic.json",
+   "A566.WBSps.ca/rust/tests/golden/gated-two-talkers.json",
+   "A566.WBSps.ca/rust/tests/golden/hold-off.json",
+   "A566.WBSps.ca/rust/tests/golden/hold-on.json",
+   "A566.WBSps.ca/rust/tests/golden/two-talkers.json",
+   "A566.WBSps.ca/test/golden/a566.json",
+   "A566.WBSps.ca/test/module-test.json",
+   "A566.WBSps.ca/test/run.mjs",
+   "A566.WBSps.ca/web/a566-module.ts",
+   "A566.WBSps.ca/web/a566.css",
+   "A566.WBSps.ca/web/a566.ts",
+   "A566.WBSps.ca/web/api-types.ts",
+   "A566.WBSps.ca/web/auto-dark.svg",
+   "A566.WBSps.ca/web/auto-lit.svg",
+   "A566.WBSps.ca/web/index.ts"
+  ]
+ }
+}
