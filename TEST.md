@@ -31,7 +31,7 @@ the scratch folder.
 
 Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 
-1. Open MIX → AUTOMATIC GAIN REDUCTION. Select a source on the input selector of each module.
+1. Open MIX → AUTOMIXER. Select a source on the input selector of each module.
 2. Talk into one input. Make sure that its DIALOG lamp comes on and its REDUCTION is near 0, and that the other inputs
    go down. The gains add up to one open microphone.
 3. Turn WEIGHT up on one input. Make sure that it gets more of the gain. FOCUS filters its side chain to the voice band.

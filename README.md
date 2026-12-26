@@ -11,7 +11,7 @@ A566.WBSps.ca holds the D4N bucket of the Ward-Beck XTM: an automatic microphone
 **SIDEKICK**, **GUEST 1 … 4** and **REMOTE 1 · 2**. Each module takes one MXL (Media eXchange Layer) flow. The D4N-F
 focus meter beside them shows who has the mix. The crate, the flows, the API path and the settings keep the name `a566`.
 
-- The XTM shows the bucket under the footer's **MIX** drop-up (MIX → AUTOMATIC GAIN REDUCTION).
+- The XTM shows the bucket under the footer's **MIX** drop-up (MIX → AUTOMIXER).
 - The Ward-Beck Audio Tap runs the mixer (`/api/a566`, crate `wbs-a566`). It transmits the four buses
   `wbs-a566-bus1 … 4`.
 - It also transmits eight pilot tones, `wbs-a566-pilot1 … 8`: a 1 kHz sine for each input. Its level follows the
