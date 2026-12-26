@@ -39,9 +39,8 @@ import { maskingTape, tapeStore } from '../../src/modules/masking-tape';
  */
 export const amTapes = tapeStore('xtm.a566');
 import { a566, NAMES, OWN, WEIGHT_MINIMUM, WEIGHT_MAXIMUM, DUCK_MINIMUM, DUCK_MAXIMUM, BUSES, type AmCh } from './a566';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
-/** Escapes text for HTML. Why: flow labels and names go into the HTML. */
-const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 /** Gives the knob angle of a WEIGHT in decibels (−135° … +135°). Why: the knob shows the value of the TAP. */
 export const weightRotation = (decibels: number) => ((Math.max(WEIGHT_MINIMUM, Math.min(WEIGHT_MAXIMUM, decibels)) - WEIGHT_MINIMUM) / (WEIGHT_MAXIMUM - WEIGHT_MINIMUM)) * 270 - 135;
 /** Gives the knob angle of a DUCK in decibels (−135° … +135°). */
@@ -59,19 +58,19 @@ const off = () => (a566.online ? '' : ' disabled');
 function pick(channel: AmCh): string {
   // The options of the flows are made once and shared by each selector. Only the selected flow shows until it opens (XTM (Ward-Beck XTM console) #65).
   const { attribute: attributes, options: options } = flowOptions('a566', (flow) => OWN.includes(flow.id), channel.flow);
-  const lost = channel.flow && !racks.flows.some((flow) => flow.id === channel.flow) ? `<option value="${escapeHtml(channel.flow)}" selected>${escapeHtml(channel.label || channel.flow)}</option>` : '';
-  return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeHtml(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${channel.name} —` : 'no TAP'}</option>${lost}${options}</select>`;
+  const lost = channel.flow && !racks.flows.some((flow) => flow.id === channel.flow) ? `<option value="${escapeMarkup(channel.flow)}" selected>${escapeMarkup(channel.label || channel.flow)}</option>` : '';
+  return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeMarkup(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${channel.name} —` : 'no TAP'}</option>${lost}${options}</select>`;
 }
 
 /** Gives an Elma knob with its range input and its label. Why: WEIGHT, DUCK and FOCUS use the same knob. */
 const knob = (control: string, rotation: number, minimum: number, maximum: number, step: number, value: number, label: string, title: string) =>
   `<div class="am-knob"><div class="wr-pan" style="--rot:${rotation}deg">${ELMA_KNOB}
-    <input type="range" class="wr-mix-pan" data-am="${control}" min="${minimum}" max="${maximum}" step="${step}" value="${value}" aria-label="${escapeHtml(label)}" title="${escapeHtml(title)}"${off()}></div>
+    <input type="range" class="wr-mix-pan" data-am="${control}" min="${minimum}" max="${maximum}" step="${step}" value="${value}" aria-label="${escapeMarkup(label)}" title="${escapeMarkup(title)}"${off()}></div>
     <span class="am-lbl">${label}</span></div>`;
 
 /** Gives a square lamp key. Why: GATE (XTM#132); the other keys are WINK keys and round buttons (2026-12-09). */
 const key = (keyName: string, lit: boolean, colour: string, label: string, title: string) =>
-  `<button type="button" class="am-key ir-led ir-led-sq ir-led-${colour}${lit ? ' lit' : ''}" data-am-key="${keyName}" aria-pressed="${lit}" title="${escapeHtml(title)}"${off()}><b>${label}</b></button>`;
+  `<button type="button" class="am-key ir-led ir-led-sq ir-led-${colour}${lit ? ' lit' : ''}" data-am-key="${keyName}" aria-pressed="${lit}" title="${escapeMarkup(title)}"${off()}><b>${label}</b></button>`;
 
 /**
  * Gives the GATE key of input `c`: lit when its group is GATED. A DUCKER (X) has none.
@@ -90,7 +89,7 @@ function gate(channel: AmCh): string {
 export function a566Html(moduleNumber: number): string {
   const channel = a566.channel(moduleNumber);
   const weight = channel.weight_db, focusPercent = Math.round(channel.focus * 100);
-  return `<section class="wbs-mod am-mod${a566.online ? '' : ' ir-idle'}${channel.mute ? ' am-muted' : ''}" data-am-mod="${moduleNumber}" aria-label="${escapeHtml(`D4N ${channel.name}`)}">
+  return `<section class="wbs-mod am-mod${a566.online ? '' : ' ir-idle'}${channel.mute ? ' am-muted' : ''}" data-am-mod="${moduleNumber}" aria-label="${escapeMarkup(`D4N ${channel.name}`)}">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>D4N</span></div>
     ${pick(channel)}
     <span class="am-dialog"><i class="ir-led ir-led-green" data-am-dialog title="DIALOG: someone talking into it (the voice band over the microphone's own noise)"></i><span class="am-lbl">DIALOG</span>${gate(channel)}</span>
@@ -126,7 +125,7 @@ export function a566Html(moduleNumber: number): string {
  * of who is in focus now".
  */
 export function a566FocusHtml(): string {
-  const columns = NAMES.map((name, inputIndex) => `<div class="am-focus-col" data-am-focus="${inputIndex + 1}" title="${escapeHtml(name)}">
+  const columns = NAMES.map((name, inputIndex) => `<div class="am-focus-col" data-am-focus="${inputIndex + 1}" title="${escapeMarkup(name)}">
       <i class="ir-led ir-led-amber"></i><i class="am-gain"><i></i></i><span class="am-lbl">${inputIndex + 1}</span><span class="am-focus-value">–</span></div>`).join('');
   return `<section class="wbs-mod am-mod am-focus${a566.online ? '' : ' ir-idle'}" aria-label="D4N FOCUS">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>D4N-F</span></div>
