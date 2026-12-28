@@ -32,7 +32,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -124,6 +125,270 @@
         {
           "path": "a566/hold",
           "kind": "bool"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "D4N/input",
+          "label": "INPUTS 1-8",
+          "role": "input",
+          "parameters": [
+            "a566/N/input"
+          ]
+        },
+        {
+          "name": "D4N/sense",
+          "label": "SENSITIVITY",
+          "role": "gain",
+          "parameters": [
+            "a566/N/sens"
+          ]
+        },
+        {
+          "name": "D4N/input_meter",
+          "label": "INPUT METER",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "D4N/band",
+          "label": "VOICE BAND",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "D4N/focus",
+          "label": "FOCUS",
+          "role": "processor",
+          "parameters": [
+            "a566/N/focus"
+          ]
+        },
+        {
+          "name": "D4N/level",
+          "label": "LEVEL DETECTOR",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "D4N/voice",
+          "label": "DIALOG DETECTOR",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "D4N/weight",
+          "label": "WEIGHT",
+          "role": "control",
+          "parameters": [
+            "a566/N/weight"
+          ]
+        },
+        {
+          "name": "D4N/share",
+          "label": "GAIN SHARING",
+          "role": "dynamics",
+          "parameters": [
+            "a566/hold",
+            "a566/N/group"
+          ]
+        },
+        {
+          "name": "D4N/gate",
+          "label": "GATED MODE",
+          "role": "dynamics",
+          "parameters": [
+            "a566/gate_off",
+            "a566/group/A/gated",
+            "a566/group/B/gated",
+            "a566/group/C/gated"
+          ]
+        },
+        {
+          "name": "D4N/ducker",
+          "label": "DUCKER",
+          "role": "dynamics",
+          "parameters": [
+            "a566/N/duck"
+          ]
+        },
+        {
+          "name": "D4N/mode",
+          "label": "AUTO / MUTE",
+          "role": "switch",
+          "parameters": [
+            "a566/N/auto",
+            "a566/N/mute"
+          ]
+        },
+        {
+          "name": "D4N/gain",
+          "label": "AUTOMIX GAIN",
+          "role": "gain",
+          "parameters": []
+        },
+        {
+          "name": "D4N/assign",
+          "label": "BUS ASSIGN",
+          "role": "mixer",
+          "parameters": [
+            "a566/N/bus/N"
+          ]
+        },
+        {
+          "name": "D4N/master",
+          "label": "BUS LEVEL",
+          "role": "gain",
+          "parameters": [
+            "a566/bus/N/level"
+          ]
+        },
+        {
+          "name": "D4N/bus_meter",
+          "label": "BUS METERS",
+          "role": "meter",
+          "parameters": []
+        },
+        {
+          "name": "D4N/output",
+          "label": "BUS 1-4 OUT",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "D4N/pilot",
+          "label": "PILOT TONES",
+          "role": "generator",
+          "parameters": []
+        },
+        {
+          "name": "D4N/pilot_out",
+          "label": "PILOTS 1-8 OUT",
+          "role": "output",
+          "parameters": []
+        },
+        {
+          "name": "D4N-F/shares",
+          "label": "AUTOMIX GAINS",
+          "role": "meter",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "D4N/input",
+          "destination": "D4N/sense",
+          "control": false
+        },
+        {
+          "source": "D4N/sense",
+          "destination": "D4N/gain",
+          "control": false
+        },
+        {
+          "source": "D4N/gain",
+          "destination": "D4N/assign",
+          "control": false
+        },
+        {
+          "source": "D4N/assign",
+          "destination": "D4N/master",
+          "control": false
+        },
+        {
+          "source": "D4N/master",
+          "destination": "D4N/output",
+          "control": false
+        },
+        {
+          "source": "D4N/sense",
+          "destination": "D4N/input_meter",
+          "control": false
+        },
+        {
+          "source": "D4N/sense",
+          "destination": "D4N/band",
+          "control": false
+        },
+        {
+          "source": "D4N/sense",
+          "destination": "D4N/focus",
+          "control": false
+        },
+        {
+          "source": "D4N/band",
+          "destination": "D4N/focus",
+          "control": false
+        },
+        {
+          "source": "D4N/focus",
+          "destination": "D4N/level",
+          "control": false
+        },
+        {
+          "source": "D4N/band",
+          "destination": "D4N/voice",
+          "control": false
+        },
+        {
+          "source": "D4N/master",
+          "destination": "D4N/bus_meter",
+          "control": false
+        },
+        {
+          "source": "D4N/level",
+          "destination": "D4N/share",
+          "control": true
+        },
+        {
+          "source": "D4N/weight",
+          "destination": "D4N/share",
+          "control": true
+        },
+        {
+          "source": "D4N/voice",
+          "destination": "D4N/gate",
+          "control": true
+        },
+        {
+          "source": "D4N/voice",
+          "destination": "D4N/ducker",
+          "control": true
+        },
+        {
+          "source": "D4N/share",
+          "destination": "D4N/mode",
+          "control": true
+        },
+        {
+          "source": "D4N/gate",
+          "destination": "D4N/mode",
+          "control": true
+        },
+        {
+          "source": "D4N/ducker",
+          "destination": "D4N/mode",
+          "control": true
+        },
+        {
+          "source": "D4N/mode",
+          "destination": "D4N/gain",
+          "control": true
+        },
+        {
+          "source": "D4N/gain",
+          "destination": "D4N/pilot",
+          "control": true
+        },
+        {
+          "source": "D4N/pilot",
+          "destination": "D4N/pilot_out",
+          "control": false
+        },
+        {
+          "source": "D4N/gain",
+          "destination": "D4N-F/shares",
+          "control": true
         }
       ]
     }

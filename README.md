@@ -1,5 +1,69 @@
 # D4N (repository A566): the automatic microphone mixer
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### D4N Automatic Microphone Mixer
+
+```mermaid
+flowchart LR
+    D4N__input(["INPUTS 1-8"])
+    D4N__sense[/"SENSITIVITY"\]
+    D4N__input_meter>"INPUT METER"]
+    D4N__band["VOICE BAND"]
+    D4N__focus["FOCUS"]
+    D4N__level>"LEVEL DETECTOR"]
+    D4N__voice>"DIALOG DETECTOR"]
+    D4N__weight[["WEIGHT"]]
+    D4N__share["GAIN SHARING"]
+    D4N__gate["GATED MODE"]
+    D4N__ducker["DUCKER"]
+    D4N__mode{{"AUTO / MUTE"}}
+    D4N__gain[/"AUTOMIX GAIN"\]
+    D4N__assign(("BUS ASSIGN"))
+    D4N__master[/"BUS LEVEL"\]
+    D4N__bus_meter>"BUS METERS"]
+    D4N__output(["BUS 1-4 OUT"])
+    D4N__pilot(["PILOT TONES"])
+    D4N__pilot_out(["PILOTS 1-8 OUT"])
+    D4N__input --> D4N__sense
+    D4N__sense --> D4N__gain
+    D4N__gain --> D4N__assign
+    D4N__assign --> D4N__master
+    D4N__master --> D4N__output
+    D4N__sense --> D4N__input_meter
+    D4N__sense --> D4N__band
+    D4N__sense --> D4N__focus
+    D4N__band --> D4N__focus
+    D4N__focus --> D4N__level
+    D4N__band --> D4N__voice
+    D4N__master --> D4N__bus_meter
+    D4N__level -.-> D4N__share
+    D4N__weight -.-> D4N__share
+    D4N__voice -.-> D4N__gate
+    D4N__voice -.-> D4N__ducker
+    D4N__share -.-> D4N__mode
+    D4N__gate -.-> D4N__mode
+    D4N__ducker -.-> D4N__mode
+    D4N__mode -.-> D4N__gain
+    D4N__gain -.-> D4N__pilot
+    D4N__pilot --> D4N__pilot_out
+```
+
+### D4N-F Automatic Mixer Focus Meter
+
+```mermaid
+flowchart LR
+    D4N_F__shares>"AUTOMIX GAINS"]
+    D4N__gain -.-> D4N_F__shares
+    D4N__gain["D4N · AUTOMIX GAIN"]:::outside
+    classDef outside stroke-dasharray: 4 4
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

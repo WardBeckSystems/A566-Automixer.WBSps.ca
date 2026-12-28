@@ -1,0 +1,290 @@
+{
+ "format": 1,
+ "devices": [
+  {
+   "device": "D4N",
+   "title": "Automatic Microphone Mixer",
+   "plugin": "a566",
+   "source": [
+    "rust/src/automix.rs",
+    "rust/src/worker.rs",
+    "rust/src/lib.rs",
+    "rust/src/plugin.rs"
+   ],
+   "blocks": [
+    {
+     "id": "input",
+     "label": "INPUTS 1-8",
+     "role": "input",
+     "does": "Eight 48 kHz flows, first channel of each; a flow that gives frames in real time is the clock, else the wall clock",
+     "parameters": [
+      "a566/N/input"
+     ]
+    },
+    {
+     "id": "sense",
+     "label": "SENSITIVITY",
+     "role": "gain",
+     "does": "Input trim -20 to +20 dB, ramped across the block",
+     "parameters": [
+      "a566/N/sens"
+     ]
+    },
+    {
+     "id": "input_meter",
+     "label": "INPUT METER",
+     "role": "meter",
+     "does": "Peak of each input after SENSITIVITY"
+    },
+    {
+     "id": "band",
+     "label": "VOICE BAND",
+     "role": "filter",
+     "does": "Second-order Butterworth high-pass 200 Hz then low-pass 4000 Hz (side chain only)"
+    },
+    {
+     "id": "focus",
+     "label": "FOCUS",
+     "role": "processor",
+     "does": "Detected signal = whole band + FOCUS x (voice band - whole band), 0 to 1",
+     "parameters": [
+      "a566/N/focus"
+     ]
+    },
+    {
+     "id": "level",
+     "label": "LEVEL DETECTOR",
+     "role": "detector",
+     "does": "Rectified level follower: attack 5 ms, release 100 ms"
+    },
+    {
+     "id": "voice",
+     "label": "DIALOG DETECTOR",
+     "role": "detector",
+     "does": "Voice band power (20 ms) 9 dB over its noise floor (falls at once, rises 10 dB per second, minimum -90 dBFS) and above about -70 dBFS; held 0.25 s"
+    },
+    {
+     "id": "weight",
+     "label": "WEIGHT",
+     "role": "control",
+     "does": "Weight -20 to +10 dB on the level in the gain sharing",
+     "parameters": [
+      "a566/N/weight"
+     ]
+    },
+    {
+     "id": "share",
+     "label": "GAIN SHARING",
+     "role": "dynamics",
+     "does": "Per group A, B, C, every 16 samples: gain = weight x level / sum of the group; mean below -80 dBFS: even shares, or LAST MIC HOLD keeps them",
+     "parameters": [
+      "a566/hold",
+      "a566/N/group"
+     ]
+    },
+    {
+     "id": "gate",
+     "label": "GATED MODE",
+     "role": "dynamics",
+     "does": "In place of sharing, per group: voice-over-floor detector (attack 1 ms, hold 0.5 s, release 100 ms), soft S-curve (slope 0.75 per dB) around 9 dB, OFF ATTENUATION -80 to 0 dB, all x 1/sqrt(open microphones), last microphone stays on",
+     "parameters": [
+      "a566/gate_off",
+      "a566/group/A/gated",
+      "a566/group/B/gated",
+      "a566/group/C/gated"
+     ]
+    },
+    {
+     "id": "ducker",
+     "label": "DUCKER",
+     "role": "dynamics",
+     "does": "Group X in AUTO goes down DUCK (-40 to 0 dB) while anyone in A, B or C talks: attack 50 ms, hold 2 s, release 1 s",
+     "parameters": [
+      "a566/N/duck"
+     ]
+    },
+    {
+     "id": "mode",
+     "label": "AUTO / MUTE",
+     "role": "switch",
+     "does": "Gain target: MUTE 0, manual unity, AUTO the share, gate or ducker gain",
+     "parameters": [
+      "a566/N/auto",
+      "a566/N/mute"
+     ]
+    },
+    {
+     "id": "gain",
+     "label": "AUTOMIX GAIN",
+     "role": "gain",
+     "does": "Each input times its gain, smoothed with a 2 ms time constant"
+    },
+    {
+     "id": "assign",
+     "label": "BUS ASSIGN",
+     "role": "mixer",
+     "does": "Sums each input onto the buses BUS 1 to 4 that it is assigned to",
+     "parameters": [
+      "a566/N/bus/N"
+     ]
+    },
+    {
+     "id": "master",
+     "label": "BUS LEVEL",
+     "role": "gain",
+     "does": "Output level of each bus -80 (off) to +10 dB, ramped across the block",
+     "parameters": [
+      "a566/bus/N/level"
+     ]
+    },
+    {
+     "id": "bus_meter",
+     "label": "BUS METERS",
+     "role": "meter",
+     "does": "Peak of each bus after its level"
+    },
+    {
+     "id": "output",
+     "label": "BUS 1-4 OUT",
+     "role": "output",
+     "does": "Four mono flows wbs-a566-bus1 to 4"
+    },
+    {
+     "id": "pilot",
+     "label": "PILOT TONES",
+     "role": "generator",
+     "does": "Per input a 1 kHz sine whose level is the automix gain (unity = -18 dBFS); silent when muted or with no input"
+    },
+    {
+     "id": "pilot_out",
+     "label": "PILOTS 1-8 OUT",
+     "role": "output",
+     "does": "Eight mono flows wbs-a566-pilot1 to 8"
+    }
+   ],
+   "connections": [
+    [
+     "input",
+     "sense"
+    ],
+    [
+     "sense",
+     "gain"
+    ],
+    [
+     "gain",
+     "assign"
+    ],
+    [
+     "assign",
+     "master"
+    ],
+    [
+     "master",
+     "output"
+    ],
+    [
+     "sense",
+     "input_meter"
+    ],
+    [
+     "sense",
+     "band"
+    ],
+    [
+     "sense",
+     "focus"
+    ],
+    [
+     "band",
+     "focus"
+    ],
+    [
+     "focus",
+     "level"
+    ],
+    [
+     "band",
+     "voice"
+    ],
+    [
+     "master",
+     "bus_meter"
+    ],
+    [
+     "level",
+     "share",
+     "control"
+    ],
+    [
+     "weight",
+     "share",
+     "control"
+    ],
+    [
+     "voice",
+     "gate",
+     "control"
+    ],
+    [
+     "voice",
+     "ducker",
+     "control"
+    ],
+    [
+     "share",
+     "mode",
+     "control"
+    ],
+    [
+     "gate",
+     "mode",
+     "control"
+    ],
+    [
+     "ducker",
+     "mode",
+     "control"
+    ],
+    [
+     "mode",
+     "gain",
+     "control"
+    ],
+    [
+     "gain",
+     "pilot",
+     "control"
+    ],
+    [
+     "pilot",
+     "pilot_out"
+    ]
+   ]
+  },
+  {
+   "device": "D4N-F",
+   "title": "Automatic Mixer Focus Meter",
+   "plugin": "a566",
+   "source": [
+    "rust/src/automix.rs",
+    "rust/src/lib.rs"
+   ],
+   "blocks": [
+    {
+     "id": "shares",
+     "label": "AUTOMIX GAINS",
+     "role": "meter",
+     "does": "Shows the gain of each input of the D4N; no audio processing of its own"
+    }
+   ],
+   "connections": [
+    [
+     "D4N:gain",
+     "shares",
+     "control"
+    ]
+   ]
+  }
+ ]
+}
