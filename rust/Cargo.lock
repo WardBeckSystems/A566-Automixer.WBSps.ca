@@ -865,7 +865,7 @@ dependencies = [
 [[package]]
 name = "wbs-common"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "libc",
  "serde_json",
@@ -875,7 +875,7 @@ dependencies = [
 [[package]]
 name = "wbs-golden"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "serde_json",
 ]
@@ -883,7 +883,7 @@ dependencies = [
 [[package]]
 name = "wbs-log"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "serde_json",
 ]
@@ -891,7 +891,7 @@ dependencies = [
 [[package]]
 name = "wbs-mxl"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "libc",
  "memmap2",
@@ -906,7 +906,7 @@ dependencies = [
 [[package]]
 name = "wbs-net"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "socket2 0.5.10",
  "wbs-common",
@@ -915,7 +915,7 @@ dependencies = [
 [[package]]
 name = "wbs-plugin"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "serde_json",
  "wbs-common",
@@ -926,12 +926,12 @@ dependencies = [
 [[package]]
 name = "wbs-plugin-build"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 
 [[package]]
 name = "wbs-rackio"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "serde_json",
  "wbs-common",
@@ -942,7 +942,7 @@ dependencies = [
 [[package]]
 name = "wbs-sys"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "apkaudio-ptp",
  "cpal",
@@ -953,7 +953,7 @@ dependencies = [
 [[package]]
 name = "wbs-values"
 version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?tag=v1.0.0#dc8dc25cd0491f047b4ac767e3d53eedd0b391bb"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Module-Core?rev=94c5518712edb512dff1b959dd6e868e6d5ca45b#94c5518712edb512dff1b959dd6e868e6d5ca45b"
 dependencies = [
  "serde_json",
 ]

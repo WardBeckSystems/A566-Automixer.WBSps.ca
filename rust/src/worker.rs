@@ -5,11 +5,11 @@
 //! `worker` from `start`.
 
 use crate::automix::decibels_to_gain;
-use crate::{bus_flow, bus_label, out_gain, pilot_block, pilot_flow, rack, Rack, Setup, BUSES, DUCKER, INPUTS, NAMES, RATE, FLOW_REVISION, SENS_RANGE, WEIGHT_RANGE};
-use std::sync::atomic::Ordering;
+use crate::{bus_flow, bus_label, out_gain, pilot_block, pilot_flow, rack, Input, Rack, Setup, BUSES, DUCKER, INPUTS, NAMES, RATE, FLOW_REVISION, SENS_RANGE, WEIGHT_RANGE};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wbs_mxl::{engine, MxlFlow};
+use wbs_rackio::block_loop::{self, BlockWorker, Every, Seen};
 use wbs_rackio::lead::Lead;
 use wbs_rackio::pace::{loud_slice, Pace, MIXER_REST};
 use wbs_rackio::{lock, peaks, Reader, MAX_BLOCK, MAX_CHANNELS, RING_S};
@@ -127,142 +127,225 @@ fn frames(readers: &mut [InputReader], lead: &mut Lead, now: Instant) -> usize {
     frame_count
 }
 
-/// Runs the rack: opens the inputs, reads a block from each, mixes it and writes the four buses. It never returns.
+/// What the worker thread keeps from one pass to the next.
 ///
-/// Why: the mix must run all the time, also while no face shows it. An input that gives frames in real
-/// time is the clock; without one, the wall clock is the clock (`frames`).
-pub(crate) fn worker() {
-    let mut seen_revision = u64::MAX;
-    let mut readers: Vec<InputReader> = (0..INPUTS).map(|_| InputReader::new("")).collect();
-    let mut tries = Instant::now() - Duration::from_secs(10);
-    let mut lead = Lead::new(RATE, Instant::now());
-    // The pace: 2 milliseconds (5 milliseconds on the wall clock) while sound comes in or goes out, 20 milliseconds once all was silent for 4 s
-    // (Ward-Beck-Audio-Tap#38). Why: with nothing routed the automixer mixed silence 200 times a second.
-    let mut pace = Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST);
-    let mut go = [1.0; BUSES];
-    let outputs = ensure_outputs();
-    let pilots = make_pilots();
-    let mut pilot_gains = [0.0; INPUTS];
-    let mut pilot_frame = 0u64;
-    loop {
-        let now_revision = FLOW_REVISION.load(Ordering::Acquire);
-        if now_revision != seen_revision {
-            seen_revision = now_revision;
-            pace.wake(Instant::now()); // a change by the user runs at the short pace at once
-            let want: Vec<String> = lock(rack()).inputs.iter().map(|input| input.flow.clone()).collect();
-            for (reader, wanted) in readers.iter_mut().zip(&want) {
-                if reader.source != *wanted {
-                    *reader = InputReader::new(wanted);
-                }
-            }
-            tries = Instant::now() - Duration::from_secs(10);
-            if want.iter().all(String::is_empty) {
-                lock(rack()).error.clear();
+/// Why: `pass` (wbs_rackio `BlockWorker`) does one block and comes back, so a test can drive the mix one pass at a time.
+struct Worker {
+    seen_revision: Seen,
+    readers: Vec<InputReader>,
+    /// Opens the inputs that are not open, at most once a second.
+    tries: Every,
+    lead: Lead,
+    /// The pace: 2 milliseconds (5 milliseconds on the wall clock) while sound comes in or goes out, 20 milliseconds once all was silent for 4 s
+    /// (Ward-Beck-Audio-Tap#38). Why: with nothing routed the automixer mixed silence 200 times a second.
+    pace: Pace,
+    /// The OUTPUT gain of each bus at the end of the last block.
+    output_gains: [f64; BUSES],
+    outputs: Vec<Arc<MxlFlow>>,
+    pilots: Vec<Arc<MxlFlow>>,
+    pilot_gains: [f64; INPUTS],
+    pilot_frame: u64,
+}
+
+impl Worker {
+    /// Makes the worker with no input open yet, the four bus flows and the eight pilot flows.
+    fn new() -> Worker {
+        Worker {
+            seen_revision: Seen::new(),
+            readers: (0..INPUTS).map(|_| InputReader::new("")).collect(),
+            tries: Every::new(Duration::from_secs(1)),
+            lead: Lead::new(RATE, Instant::now()),
+            pace: Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST),
+            output_gains: [1.0; BUSES],
+            outputs: ensure_outputs(),
+            pilots: make_pilots(),
+            pilot_gains: [0.0; INPUTS],
+            pilot_frame: 0,
+        }
+    }
+
+    /// After a change by the user (a new revision): takes the flows that the inputs have now.
+    fn follow_settings(&mut self) {
+        if !self.seen_revision.changed(&FLOW_REVISION) {
+            return;
+        }
+        self.pace.wake(Instant::now()); // a change by the user runs at the short pace at once
+        let want: Vec<String> = lock(rack()).inputs.iter().map(|input| input.flow.clone()).collect();
+        for (reader, wanted) in self.readers.iter_mut().zip(&want) {
+            if reader.source != *wanted {
+                *reader = InputReader::new(wanted);
             }
         }
-        for reader in readers.iter_mut() {
+        self.tries.now();
+        if want.iter().all(String::is_empty) {
+            lock(rack()).error.clear();
+        }
+    }
+
+    /// Lets the readers of the flows that the engine made again go.
+    fn release_replaced(&mut self) {
+        for reader in self.readers.iter_mut() {
             if reader.replaced() {
                 *reader = InputReader::new(&reader.source.clone());
-                tries = Instant::now() - Duration::from_secs(10);
+                self.tries.now();
             }
         }
-        if readers.iter().any(|reader| !reader.source.is_empty() && reader.reader.is_none()) && tries.elapsed() >= Duration::from_secs(1) {
-            tries = Instant::now();
-            let mut why: Vec<String> = Vec::new();
-            for (input_index, reader) in readers.iter_mut().enumerate() {
-                if reader.source.is_empty() || reader.reader.is_some() {
-                    continue;
-                }
-                match Reader::open(&reader.source) {
-                    Some(opened) if (1..=MAX_CHANNELS).contains(&opened.channels()) => {
-                        if opened.rate() != RATE {
-                            why.push(format!("{}: {} Hz (the bucket runs at 48 kHz)", NAMES[input_index], opened.rate()));
-                        }
-                        reader.cursor = opened.head().unwrap_or(0);
-                        lock(rack()).inputs[input_index].label = opened.label();
-                        reader.reader = Some(opened);
-                    }
-                    Some(opened) => why.push(format!("{}: {} channels (1 … {MAX_CHANNELS})", NAMES[input_index], opened.channels())),
-                    None => why.push(format!("{}: {} not found", NAMES[input_index], reader.source)),
-                }
-            }
-            lock(rack()).error = why.join("; ");
-        } else if readers.iter().all(|reader| reader.source.is_empty() || reader.reader.is_some()) {
+    }
+
+    /// Opens the inputs that are not open, at most once a second. With none missing, clears an error that is not about
+    /// a rate.
+    fn open_missing(&mut self) {
+        if !self.readers.iter().any(|reader| !reader.source.is_empty() && reader.reader.is_none()) {
             let mut rack_state = lock(rack());
             if !rack_state.error.is_empty() && !rack_state.error.contains("Hz") {
                 rack_state.error.clear();
             }
+            return;
         }
-        let frame_count = frames(&mut readers, &mut lead, Instant::now());
-        if frame_count == 0 {
-            std::thread::sleep(if pace.resting(Instant::now()) { MIXER_REST } else { Duration::from_millis(5) });
-            continue;
+        if !self.tries.due(Instant::now()) {
+            return;
         }
-        let raw: Vec<Vec<f64>> = readers.iter_mut().map(|reader| if reader.reader.is_some() { reader.take(frame_count) } else { Vec::new() }).collect();
-        let heard_in = raw.iter().any(|block| loud_slice(block));
-        let mut mixed = vec![vec![0.0; frame_count]; BUSES];
-        let pilot_targets: [f64; INPUTS];
-        {
-            let mut rack_state = lock(rack());
-            let Rack { inputs, mix, hold, output_decibels: out_db, out_peak, gated, gate_off_decibels: gate_off_db, .. } = &mut *rack_state;
-            // SENSITIVITY, ramped across the block. The meter of each input reads after it.
-            let trimmed: Vec<Vec<f64>> = raw
-                .into_iter()
-                .zip(inputs.iter_mut())
-                .map(|(block, input)| {
-                    if block.is_empty() {
-                        input.peak.clear();
-                        return block;
-                    }
-                    let (gain_start, gain_end) = (input.sensitivity_gain, decibels_to_gain(input.sensitivity_decibels.clamp(SENS_RANGE[0], SENS_RANGE[1])));
-                    input.sensitivity_gain = gain_end;
-                    let trimmed_block: Vec<f64> = block.iter().enumerate().map(|(frame_index, sample)| sample * (gain_start + (gain_end - gain_start) * (frame_index + 1) as f64 / frame_count as f64)).collect();
-                    peaks(&[trimmed_block.iter().map(|sample| *sample as f32).collect()], &mut input.peak);
-                    trimmed_block
-                })
-                .collect();
-            let setup = Setup {
-                weight: std::array::from_fn(|input_index| decibels_to_gain(inputs[input_index].weight_decibels.clamp(WEIGHT_RANGE[0], WEIGHT_RANGE[1]))),
-                focus: std::array::from_fn(|input_index| inputs[input_index].focus),
-                mode: std::array::from_fn(|input_index| inputs[input_index].mode()),
-                group: std::array::from_fn(|input_index| inputs[input_index].group.min(DUCKER)),
-                duck_decibels: std::array::from_fn(|input_index| inputs[input_index].duck_decibels),
-                assign: std::array::from_fn(|input_index| inputs[input_index].buses),
-                gated: *gated,
-                gate_off_decibels: *gate_off_db,
-            };
-            mix.mix(&trimmed, &setup, *hold, &mut mixed);
-            // an input that is off or has no audio has a silent pilot, whatever gain it held
-            pilot_targets = std::array::from_fn(|input_index| if inputs[input_index].mute || trimmed[input_index].is_empty() { 0.0 } else { mix.gain[input_index] });
-            // The OUTPUT of each bus, ramped across the block.
-            for bus_index in 0..BUSES {
-                let gain_end = out_gain(out_db[bus_index]);
-                for (frame_index, sample) in mixed[bus_index].iter_mut().enumerate() {
-                    *sample *= go[bus_index] + (gain_end - go[bus_index]) * (frame_index + 1) as f64 / frame_count as f64;
-                }
-                go[bus_index] = gain_end;
-                peaks(&[mixed[bus_index].iter().map(|sample| *sample as f32).collect()], &mut out_peak[bus_index]);
+        let mut problems: Vec<String> = Vec::new();
+        for (input_index, reader) in self.readers.iter_mut().enumerate() {
+            if reader.source.is_empty() || reader.reader.is_some() {
+                continue;
             }
+            open_input(input_index, reader, &mut problems);
         }
-        for (flow, block) in outputs.iter().zip(&mixed) {
-            wbs_mxl::write_planar(flow, std::slice::from_ref(block));
-        }
-        for (input_index, flow) in pilots.iter().enumerate() {
-            let block = pilot_block(pilot_gains[input_index], pilot_targets[input_index], pilot_frame, frame_count);
-            pilot_gains[input_index] = pilot_targets[input_index];
+        lock(rack()).error = problems.join("; ");
+    }
+
+    /// Mixes one block of each input onto the four buses, `mixed` (silent on entry), and sets the meters, all under one
+    /// lock. Gives the pilot gain that each input goes to.
+    fn mix(&mut self, raw: Vec<Vec<f64>>, mixed: &mut [Vec<f64>], frame_count: usize) -> [f64; INPUTS] {
+        let mut rack_state = lock(rack());
+        let Rack { inputs, mix, hold, output_decibels, out_peak, gated, gate_off_decibels, .. } = &mut *rack_state;
+        // SENSITIVITY, ramped across the block. The meter of each input reads after it.
+        let trimmed: Vec<Vec<f64>> = raw.into_iter().zip(inputs.iter_mut()).map(|(block, input)| trim(block, input, frame_count)).collect();
+        let setup = setup_of(inputs, *gated, *gate_off_decibels);
+        mix.mix(&trimmed, &setup, *hold, mixed);
+        // an input that is off or has no audio has a silent pilot, whatever gain it held
+        let pilot_targets = std::array::from_fn(|input_index| if inputs[input_index].mute || trimmed[input_index].is_empty() { 0.0 } else { mix.gain[input_index] });
+        set_output_levels(mixed, &mut self.output_gains, output_decibels, out_peak);
+        pilot_targets
+    }
+
+    /// Writes the pilot tone of each input, its gain ramped to the target.
+    fn write_pilots(&mut self, pilot_targets: [f64; INPUTS], frame_count: usize) {
+        for (input_index, flow) in self.pilots.iter().enumerate() {
+            let block = pilot_block(self.pilot_gains[input_index], pilot_targets[input_index], self.pilot_frame, frame_count);
+            self.pilot_gains[input_index] = pilot_targets[input_index];
             wbs_mxl::write_planar(flow, std::slice::from_ref(&block));
         }
-        pilot_frame += frame_count as u64;
+        self.pilot_frame += frame_count as u64;
+    }
+}
+
+impl BlockWorker for Worker {
+    /// Follows the settings, lets the flows that were made again go, and opens what is missing.
+    fn rewire(&mut self) {
+        self.follow_settings();
+        self.release_replaced();
+        self.open_missing();
+    }
+
+    /// Mixes the block that is due and writes the buses and the pilots. Gives the time to wait before the next pass.
+    fn mix_block(&mut self) -> Duration {
+        let frame_count = frames(&mut self.readers, &mut self.lead, Instant::now());
+        if frame_count == 0 {
+            return block_loop::wait_without_a_block(&self.pace);
+        }
+        let raw: Vec<Vec<f64>> = self.readers.iter_mut().map(|reader| if reader.reader.is_some() { reader.take(frame_count) } else { Vec::new() }).collect();
+        let heard_in = raw.iter().any(|block| loud_slice(block));
+        let mut mixed = vec![vec![0.0; frame_count]; BUSES];
+        let pilot_targets = self.mix(raw, &mut mixed, frame_count);
+        for (flow, block) in self.outputs.iter().zip(&mixed) {
+            wbs_mxl::write_planar(flow, std::slice::from_ref(block));
+        }
+        self.write_pilots(pilot_targets, frame_count);
         // On the wall clock (no input runs) a pass each 5 milliseconds is enough.
         // Sound in or out keeps the short pace; at rest one pass each 20 milliseconds.
-        let wait = pace.after(heard_in || mixed.iter().any(|block| loud_slice(block)), Instant::now());
-        std::thread::sleep(if wait == MIXER_REST || lead.at().is_some() { wait } else { Duration::from_millis(5) });
+        let wait = self.pace.after(heard_in || mixed.iter().any(|block| loud_slice(block)), Instant::now());
+        if wait == MIXER_REST || self.lead.at().is_some() { wait } else { Duration::from_millis(5) }
+    }
+}
+
+/// Opens input `input_index` at its head and takes its label, or says in `problems` why not. A rate that is not the
+/// rack's is a problem, but the input is read all the same.
+fn open_input(input_index: usize, reader: &mut InputReader, problems: &mut Vec<String>) {
+    match Reader::open(&reader.source) {
+        Some(opened) if (1..=MAX_CHANNELS).contains(&opened.channels()) => {
+            if opened.rate() != RATE {
+                problems.push(format!("{}: {} Hz (the bucket runs at 48 kHz)", NAMES[input_index], opened.rate()));
+            }
+            reader.cursor = opened.head().unwrap_or(0);
+            lock(rack()).inputs[input_index].label = opened.label();
+            reader.reader = Some(opened);
+        }
+        Some(opened) => problems.push(format!("{}: {} channels (1 … {MAX_CHANNELS})", NAMES[input_index], opened.channels())),
+        None => problems.push(format!("{}: {} not found", NAMES[input_index], reader.source)),
+    }
+}
+
+/// Gives the block of one input after its SENSITIVITY, ramped from the gain of the last block, and sets its meter.
+fn trim(block: Vec<f64>, input: &mut Input, frame_count: usize) -> Vec<f64> {
+    if block.is_empty() {
+        input.peak.clear();
+        return block;
+    }
+    let (gain_start, gain_end) = (input.sensitivity_gain, decibels_to_gain(input.sensitivity_decibels.clamp(SENS_RANGE[0], SENS_RANGE[1])));
+    input.sensitivity_gain = gain_end;
+    let trimmed_block: Vec<f64> = block.iter().enumerate().map(|(frame_index, sample)| sample * (gain_start + (gain_end - gain_start) * (frame_index + 1) as f64 / frame_count as f64)).collect();
+    peaks(&[trimmed_block.iter().map(|sample| *sample as f32).collect()], &mut input.peak);
+    trimmed_block
+}
+
+/// Gives the settings of the inputs as the mixer takes them. Why: then the mixer needs no state of the rack.
+fn setup_of(inputs: &[Input], gated: [bool; DUCKER], gate_off_decibels: f64) -> Setup {
+    Setup {
+        weight: std::array::from_fn(|input_index| decibels_to_gain(inputs[input_index].weight_decibels.clamp(WEIGHT_RANGE[0], WEIGHT_RANGE[1]))),
+        focus: std::array::from_fn(|input_index| inputs[input_index].focus),
+        mode: std::array::from_fn(|input_index| inputs[input_index].mode()),
+        group: std::array::from_fn(|input_index| inputs[input_index].group.min(DUCKER)),
+        duck_decibels: std::array::from_fn(|input_index| inputs[input_index].duck_decibels),
+        assign: std::array::from_fn(|input_index| inputs[input_index].buses),
+        gated,
+        gate_off_decibels,
+    }
+}
+
+/// Puts the OUTPUT of each bus on it, ramped across the block from `gains`, and sets the meter of the bus.
+fn set_output_levels(mixed: &mut [Vec<f64>], gains: &mut [f64; BUSES], output_decibels: &[f64; BUSES], out_peak: &mut [Vec<f32>]) {
+    for (bus_index, bus) in mixed.iter_mut().enumerate().take(BUSES) {
+        let gain_end = out_gain(output_decibels[bus_index]);
+        let frame_count = bus.len();
+        for (frame_index, sample) in bus.iter_mut().enumerate() {
+            *sample *= gains[bus_index] + (gain_end - gains[bus_index]) * (frame_index + 1) as f64 / frame_count as f64;
+        }
+        gains[bus_index] = gain_end;
+        peaks(&[bus.iter().map(|sample| *sample as f32).collect()], &mut out_peak[bus_index]);
+    }
+}
+
+/// Runs the rack on this thread: each pass opens the inputs, reads a block from each, mixes it and writes the four
+/// buses. It never returns.
+///
+/// Why: the mix must run all the time, also while no face shows it. An input that gives frames in real
+/// time is the clock; without one, the wall clock is the clock (`frames`). The two steps are those of wbs_rackio
+/// `BlockWorker`; the loop is not `block_loop::run`, which would give this thread real-time priority, and this rack
+/// runs at ordinary priority.
+pub(crate) fn worker() {
+    let mut worker = Worker::new();
+    loop {
+        let wait = worker.pass();
+        std::thread::sleep(wait);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::Ordering;
 
     /// The first input is fed by the output of the mixer itself: the output runs on, in real time, with and
     /// without another input (Ward-Beck-Audio-Tap#52).
@@ -297,5 +380,47 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&folder);
         assert!(all.abs_diff(5 * 48000) < 12_000, "{all} frames in 5 s");
+    }
+
+    /// An input that is out of the automix goes straight onto BUS 1: once its gain ramp is done, each sample that
+    /// comes in is the sample that a pass writes.
+    #[test]
+    fn a_pass_writes_every_sample_of_a_manual_input_onto_its_bus() {
+        const FRAMES: usize = 4800;
+        let media = engine();
+        let id = "wbs-a566-test-input";
+        let source = Arc::new(MxlFlow::new(&media.shm_base_dir(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
+        source.birth();
+        source.set_clock_locked(false);
+        wbs_mxl::register_flow(source.clone());
+        {
+            let mut rack_state = lock(rack());
+            rack_state.inputs[0].flow = id.into();
+            rack_state.inputs[0].auto = false;
+        }
+        FLOW_REVISION.fetch_add(1, Ordering::AcqRel);
+        let mut worker = Worker::new();
+        for flow in &worker.outputs {
+            flow.birth();
+            flow.set_clock_locked(false);
+        }
+        // A clock from the future gives no frames: the first pass only opens the input.
+        worker.lead = Lead::new(RATE, Instant::now() + Duration::from_secs(60));
+        worker.pass();
+        let samples: Vec<f64> = (0..FRAMES).map(|frame| 0.5 * (frame + 1) as f64 / FRAMES as f64).collect();
+        source.write_planar(std::slice::from_ref(&samples));
+        worker.lead = Lead::new(RATE, Instant::now() - Duration::from_millis(200));
+        worker.pass();
+        // The second block: the gain is at unity now.
+        source.write_planar(std::slice::from_ref(&samples));
+        worker.pass();
+
+        let bus = &worker.outputs[0];
+        let written = bus.read_planar((bus.write_head() + bus.buffer_length - FRAMES) % bus.buffer_length, FRAMES);
+        for (frame, sample) in samples.iter().enumerate() {
+            assert!((written[0][frame] - *sample as f32).abs() < 1e-6, "frame {frame}: {} not {sample}", written[0][frame]);
+        }
+        let mut rack_state = lock(rack());
+        rack_state.inputs[0] = crate::Input::new();
     }
 }
