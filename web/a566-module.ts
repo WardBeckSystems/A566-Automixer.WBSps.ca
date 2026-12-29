@@ -59,13 +59,13 @@ function pick(channel: AmCh): string {
   // The options of the flows are made once and shared by each selector. Only the selected flow shows until it opens (XTM (Ward-Beck XTM console) #65).
   const { attribute: attributes, options: options } = flowOptions('a566', (flow) => OWN.includes(flow.id), channel.flow);
   const lost = channel.flow && !racks.flows.some((flow) => flow.id === channel.flow) ? `<option value="${escapeMarkup(channel.flow)}" selected>${escapeMarkup(channel.label || channel.flow)}</option>` : '';
-  return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeMarkup(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${channel.name} —` : 'no TAP'}</option>${lost}${options}</select>`;
+  return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeMarkup(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${escapeMarkup(channel.name)} —` : 'no TAP'}</option>${lost}${options}</select>`;
 }
 
 /** Gives an Elma knob with its range input and its label. Why: WEIGHT, DUCK and FOCUS use the same knob. */
 const knob = (control: string, rotation: number, minimum: number, maximum: number, step: number, value: number, label: string, title: string) =>
   `<div class="am-knob"><div class="wr-pan" style="--rot:${rotation}deg">${ELMA_KNOB}
-    <input type="range" class="wr-mix-pan" data-am="${control}" min="${minimum}" max="${maximum}" step="${step}" value="${value}" aria-label="${escapeMarkup(label)}" title="${escapeMarkup(title)}"${off()}></div>
+    <input type="range" class="wr-mix-pan" data-am="${control}" min="${minimum}" max="${maximum}" step="${step}" value="${escapeMarkup(value)}" aria-label="${escapeMarkup(label)}" title="${escapeMarkup(title)}"${off()}></div>
     <span class="am-lbl">${label}</span></div>`;
 
 /** Gives a square lamp key. Why: GATE (XTM#132); the other keys are WINK keys and round buttons (2026-12-09). */
@@ -110,7 +110,7 @@ export function a566Html(moduleNumber: number): string {
       <!-- CH ON is red, as on the M470. AUTO is round and shows AUTO (user, 2026-12-09: "auto is weird... it should be
            round and say auto", "the CH on button should be red like the m470") -->
       <button type="button" class="wr-chon${!channel.mute ? ' lit' : ''}" data-am-key="chon" aria-pressed="${!channel.mute}" title="CH ON lit: the channel is on. Out: off the mix"${off()}><span>CH ON</span></button>
-      <button type="button" class="wr-chon am-auto${channel.auto ? ' lit' : ''}" data-am-key="auto" aria-pressed="${channel.auto}" title="AUTO in: in the automix. Out: removed from the automix, straight through at unity"${off()}><span>AUTO</span></button>
+      <button type="button" class="wr-chon am-auto${channel.auto ? ' lit' : ''}" data-am-key="auto" aria-pressed="${escapeMarkup(channel.auto)}" title="AUTO in: in the automix. Out: removed from the automix, straight through at unity"${off()}><span>AUTO</span></button>
     </div>
     ${maskingTape(amTapes, String(moduleNumber), channel.name, { cls: 'mf-name am-name' })}
     <div class="wbs-mod-does">AUTOMIX</div>
