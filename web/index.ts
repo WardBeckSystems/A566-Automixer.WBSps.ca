@@ -5,7 +5,7 @@
  * Why: the user asked for it (user, 2026-12-07: "a new rack called A566, an automatic multi-mic audio input for mixing
  * automatically"; "need to be on mix assign busses and groups"). This file places the modules (a566-module.ts),
  * handles the clicks and the knobs, and paints the lamps and the bars. a566.ts is the TAP client
- * (A566.WBSps.ca/rust → /api/a566, the mixes on wbs-a566-bus1 … 4). Without the TAP, the rack is dim.
+ * (SUB MODULE - A566.WBSps.ca/rust → /api/a566, the mixes on wbs-a566-bus1 … 4). Without the TAP, the rack is dim.
  *
  * Used by: src/app.ts (A566View).
  */

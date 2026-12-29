@@ -2,7 +2,7 @@
 /**
  * The client of the A566 rack: the state of the rack from the TAP, and the changes to it.
  *
- * Why a separate file: the TAP does the automatic mixing (A566.WBSps.ca/rust, /api/a566). The face only shows the
+ * Why a separate file: the TAP does the automatic mixing (SUB MODULE - A566.WBSps.ca/rust, /api/a566). The face only shows the
  * state and sends the changes. This file polls GET /api/a566 ten times a second while the rack shows. It shows a
  * change at once and sends it. The next poll gives the TAP's state.
  *
