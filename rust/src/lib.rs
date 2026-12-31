@@ -290,7 +290,8 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
             reads: (!input.flow.is_empty()).then(|| input.flow.clone()).into_iter().collect(),
             writes: vec![pilot_flow(input_index)],
             endpoints: vec![format!("/api/a566#ch{}", input_index + 1)],
-            extra: json!({"auto": input.auto, "mute": input.mute, "group": GROUPS[input.group.min(DUCKER)], "buses": input.buses, "dialog": rack_state.mix.dialog(input_index)}),
+            // `input_places`: one input place, listed also while nothing is connected (XTM (Ward-Beck XTM console) issue 260)
+            extra: json!({"input_places": 1, "auto": input.auto, "mute": input.mute, "group": GROUPS[input.group.min(DUCKER)], "buses": input.buses, "dialog": rack_state.mix.dialog(input_index)}),
         })
         .collect();
     device_list.extend((0..BUSES).map(|bus_index| wbs_plugin::Device {
