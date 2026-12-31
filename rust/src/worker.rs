@@ -424,6 +424,8 @@ mod tests {
         const FRAMES: usize = 4800;
         let _alone = rack_in_use();
         *lock(rack()) = Rack::new();
+        // The rings of a test are in a folder of its own (wbs_log::test_folder), not in one that two programs share.
+        std::env::remove_var("WBS_SHM_BASE");
         let media = engine();
         let id = "wbs-a566-test-input";
         let source = Arc::new(MxlFlow::new(&media.shared_memory_base_folder(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
