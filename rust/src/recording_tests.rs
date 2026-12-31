@@ -8,14 +8,15 @@
 //! recording: `WBS_RECORD_FILE=<file>`.
 
 use super::tests::rack_in_use;
-use super::Worker;
-use crate::{rack, Rack, FLOW_REVISION};
+use super::{AutomixClerk, Worker};
+use crate::{rack, Rack, FLOW_REVISION, INPUTS};
 use serde_json::{json, Map, Value};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use wbs_pass_proof::{Noise, Recording, TestClock};
 use wbs_rackio::block_loop::BlockWorker;
 use wbs_rackio::lock;
+use wbs_rackio::opener::Opener;
 
 /// The time between two passes, and its frames at 48 kHz.
 const STEP: Duration = Duration::from_millis(2);
@@ -43,9 +44,9 @@ impl Studio {
         *lock(rack()) = Rack::new();
         FLOW_REVISION.fetch_add(1, Ordering::AcqRel);
         TestClock::start_again();
-        let mut sources: Vec<Noise> = (1..=crate::INPUTS).map(|number| Noise::new(&format!("test-microphone-{number}"), if number == 3 { 2 } else { 1 }, 0.05 * number as f64)).collect();
+        let mut sources: Vec<Noise> = (1..=INPUTS).map(|number| Noise::new(&format!("test-microphone-{number}"), if number == 3 { 2 } else { 1 }, 0.05 * number as f64)).collect();
         sources.iter_mut().for_each(|source| source.write(STEP_FRAMES)); // their places are the clock's
-        let worker = Worker::new(TestClock::now);
+        let worker = Worker::new(TestClock::now, Opener::new(INPUTS));
         let mut recording = Recording::new("wbs-a566-");
         recording.follow();
         Studio { worker, sources, recording, pass: 0, times: Vec::new() }
@@ -62,7 +63,9 @@ impl Studio {
     }
 
     /// Does one look of the opener thread. Why: the test has no thread, so that each run is the same.
-    pub(super) fn look(&self) {}
+    pub(super) fn look(&self) {
+        self.worker.opener.desk().look(TestClock::now(), &mut AutomixClerk);
+    }
 
     /// Moves the clock one step on, and writes each source that `runs`.
     pub(super) fn feed(&mut self, runs: impl Fn(usize) -> bool) {
