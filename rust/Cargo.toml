@@ -22,4 +22,5 @@ wbs-rackio = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core",
 wbs-plugin-build = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", rev = "0df22941891050503d59756e6fcc47556fdf4607" }
 
 [dev-dependencies]
+wbs-pass-proof = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", rev = "0df22941891050503d59756e6fcc47556fdf4607" }
 wbs-golden = { git = "https://github.com/WardBeckSystems/Ward-Beck-Module-Core", rev = "0df22941891050503d59756e6fcc47556fdf4607" }

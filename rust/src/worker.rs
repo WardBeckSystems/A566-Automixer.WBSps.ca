@@ -131,6 +131,8 @@ fn frames(readers: &mut [InputReader], lead: &mut Lead, now: Instant) -> usize {
 ///
 /// Why: `pass` (wbs_rackio `BlockWorker`) does one block and comes back, so a test can drive the mix one pass at a time.
 struct Worker {
+    /// The time now. A test gives its own.
+    now: fn() -> Instant,
     seen_revision: Seen,
     readers: Vec<InputReader>,
     /// Opens the inputs that are not open, at most once a second.
@@ -149,13 +151,14 @@ struct Worker {
 
 impl Worker {
     /// Makes the worker with no input open yet, the four bus flows and the eight pilot flows.
-    fn new() -> Worker {
+    fn new(now: fn() -> Instant) -> Worker {
         Worker {
+            now,
             seen_revision: Seen::new(),
             readers: (0..INPUTS).map(|_| InputReader::new("")).collect(),
             tries: Every::new(Duration::from_secs(1)),
-            lead: Lead::new(RATE, Instant::now()),
-            pace: Pace::new(Instant::now(), Duration::from_millis(2), MIXER_REST),
+            lead: Lead::new(RATE, now()),
+            pace: Pace::new(now(), Duration::from_millis(2), MIXER_REST),
             output_gains: [1.0; BUSES],
             outputs: ensure_outputs(),
             pilots: make_pilots(),
@@ -169,7 +172,7 @@ impl Worker {
         if !self.seen_revision.changed(&FLOW_REVISION) {
             return;
         }
-        self.pace.wake(Instant::now()); // a change by the user runs at the short pace at once
+        self.pace.wake((self.now)()); // a change by the user runs at the short pace at once
         let want: Vec<String> = lock(rack()).inputs.iter().map(|input| input.flow.clone()).collect();
         for (reader, wanted) in self.readers.iter_mut().zip(&want) {
             if reader.source != *wanted {
@@ -202,7 +205,7 @@ impl Worker {
             }
             return;
         }
-        if !self.tries.due(Instant::now()) {
+        if !self.tries.due((self.now)()) {
             return;
         }
         let mut problems: Vec<String> = Vec::new();
@@ -251,7 +254,7 @@ impl BlockWorker for Worker {
 
     /// Mixes the block that is due and writes the buses and the pilots. Gives the time to wait before the next pass.
     fn mix_block(&mut self) -> Duration {
-        let frame_count = frames(&mut self.readers, &mut self.lead, Instant::now());
+        let frame_count = frames(&mut self.readers, &mut self.lead, (self.now)());
         if frame_count == 0 {
             return block_loop::wait_without_a_block(&self.pace);
         }
@@ -265,7 +268,7 @@ impl BlockWorker for Worker {
         self.write_pilots(pilot_targets, frame_count);
         // On the wall clock (no input runs) a pass each 5 milliseconds is enough.
         // Sound in or out keeps the short pace; at rest one pass each 20 milliseconds.
-        let wait = self.pace.after(heard_in || mixed.iter().any(|block| loud_slice(block)), Instant::now());
+        let wait = self.pace.after(heard_in || mixed.iter().any(|block| loud_slice(block)), (self.now)());
         if wait == MIXER_REST || self.lead.at().is_some() { wait } else { Duration::from_millis(5) }
     }
 }
@@ -335,17 +338,29 @@ fn set_output_levels(mixed: &mut [Vec<f64>], gains: &mut [f64; BUSES], output_de
 /// `BlockWorker`; the loop is not `block_loop::run`, which would give this thread real-time priority, and this rack
 /// runs at ordinary priority.
 pub(crate) fn worker() {
-    let mut worker = Worker::new();
+    let mut worker = Worker::new(Instant::now);
     loop {
         let wait = worker.pass();
         std::thread::sleep(wait);
     }
 }
 
+/// The recorded blocks of a run.
+#[cfg(test)]
+#[path = "recording_tests.rs"]
+mod recording_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::Ordering;
+    use std::sync::{Mutex, MutexGuard};
+
+    /// Keeps the one rack and its output flows for one test at a time.
+    pub(super) fn rack_in_use() -> MutexGuard<'static, ()> {
+        static IN_USE: Mutex<()> = Mutex::new(());
+        lock(&IN_USE)
+    }
 
     /// The first input is fed by the output of the mixer itself: the output runs on, in real time, with and
     /// without another input (Ward-Beck-Audio-Tap#52).
@@ -387,6 +402,8 @@ mod tests {
     #[test]
     fn a_pass_writes_every_sample_of_a_manual_input_onto_its_bus() {
         const FRAMES: usize = 4800;
+        let _alone = rack_in_use();
+        *lock(rack()) = Rack::new();
         let media = engine();
         let id = "wbs-a566-test-input";
         let source = Arc::new(MxlFlow::new(&media.shared_memory_base_folder(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
@@ -399,7 +416,7 @@ mod tests {
             rack_state.inputs[0].auto = false;
         }
         FLOW_REVISION.fetch_add(1, Ordering::AcqRel);
-        let mut worker = Worker::new();
+        let mut worker = Worker::new(Instant::now);
         for flow in &worker.outputs {
             flow.birth();
             flow.set_clock_locked(false);
