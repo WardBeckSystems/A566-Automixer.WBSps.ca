@@ -245,7 +245,9 @@ fn peak_decibels(peak: f32) -> f64 {
 ///
 /// Why: the face polls it, and the signal path and the parameters read it.
 pub fn status() -> Value {
-    serde_json::to_value(reply(&lock(rack()))).unwrap_or(Value::Null)
+    // The audio thread waits for this lock: it is held for the copy only, and the text is built after that.
+    let reply = reply(&lock(rack()));
+    serde_json::to_value(reply).unwrap_or(Value::Null)
 }
 
 /// Gives the typed reply of rack `r` (types.rs). Why: `status` sends it, and the tests compare it with the old JSON.
