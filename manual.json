@@ -1,0 +1,196 @@
+{
+  "modules": [
+    {
+      "model": "D4N",
+      "name": "Automatic Microphone Mixer",
+      "purpose": "The D4N mixes up to eight open microphones by itself. Use it for a talk show or a panel: it opens the microphone of the person who talks and holds the others down.",
+      "works": "Each module is one input. The eight inputs share the gain of one microphone: one talker gets it all, and two equal talkers get 6 dB less each. In a silence, the last talker keeps it. The Audio Tap mixes the first channel of each flow at 48 kHz to four buses. The buses are the flows D4N BUS 1 to D4N BUS 4, one channel each.",
+      "controls": [
+        {
+          "name": "Source screen",
+          "does": "Selects the flow of the microphone. The Tap uses its first channel.",
+          "match": [
+            ".am-pick + .dm-name",
+            "[data-am-ch]"
+          ]
+        },
+        {
+          "name": "DIALOG",
+          "does": "Lights green while somebody talks into this microphone.",
+          "match": [
+            "[data-am-dialog]"
+          ]
+        },
+        {
+          "name": "GATE",
+          "does": "Changes the whole group between two ways to mix. Out: the inputs share the gain. Lit: a microphone opens fully or stays 15 dB down, and the last one stays open.",
+          "match": [
+            "[data-am-key=\"gated\"]"
+          ]
+        },
+        {
+          "name": "Bars",
+          "does": "The green bar shows the input from −60 to 0 dBFS. The amber bar, REDUCTION, comes from the top and shows how far the mixer turns the input down, 30 dB at most.",
+          "match": [
+            ".am-bars"
+          ]
+        },
+        {
+          "name": "WEIGHT",
+          "does": "Gives the microphone more or less priority, −20 to +10 dB. It starts at 0 dB, and a double-click sets it back.",
+          "match": [
+            "[data-am=\"weight\"]"
+          ]
+        },
+        {
+          "name": "FOCUS",
+          "does": "Sets what the mixer listens to, from the whole band (0 %) to the voice (100 %). It starts at 50 % and does not change the sound.",
+          "match": [
+            "[data-am=\"focus\"]"
+          ]
+        },
+        {
+          "name": "BUS 1 to BUS 4",
+          "does": "Send the input to that bus. BUS 1 starts on.",
+          "match": [
+            "[data-am-key^=\"bus\"]"
+          ]
+        },
+        {
+          "name": "CH ON",
+          "does": "Turns the input on or off. It starts on.",
+          "match": [
+            "[data-am-key=\"chon\"]"
+          ]
+        },
+        {
+          "name": "AUTO",
+          "does": "Puts the input in the automatic mix. Out: the input goes straight through at full level and does not affect the others. It starts on.",
+          "match": [
+            "[data-am-key=\"auto\"]"
+          ]
+        },
+        {
+          "name": "Tape",
+          "does": "Holds the name of the person. The focus meter shows the same name.",
+          "match": [
+            ".am-name"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "set up a panel of four guests",
+          "steps": [
+            "Pick a microphone at each source screen.",
+            "Write the name of each guest on the tape.",
+            "Push CH ON and AUTO until they light.",
+            "Ask each guest to talk, and look at DIALOG.",
+            "Pick D4N BUS 1 as the source of a console channel."
+          ],
+          "result": "The channel carries the voice of the person who talks, and the amber bars show the other microphones down."
+        },
+        {
+          "title": "give the host priority",
+          "steps": [
+            "Find the input of the host.",
+            "Turn WEIGHT to +6 dB.",
+            "Let the host and a guest talk together."
+          ],
+          "result": "The bar of the host shows less REDUCTION than the bar of the guest."
+        },
+        {
+          "title": "keep a music playback out of the automatic mix",
+          "steps": [
+            "Pick the playback on a free input.",
+            "Push AUTO until it is dark.",
+            "Set its level at the player."
+          ],
+          "result": "The playback plays at full level and does not turn the microphones down."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A guest is cut at the start of a sentence.",
+          "cause": "GATE is lit, and the microphone opens too late for a soft voice.",
+          "remedy": "Push GATE to share the gain, or turn WEIGHT up."
+        },
+        {
+          "sign": "A noise opens a microphone.",
+          "cause": "The mixer listens to the whole band.",
+          "remedy": "Turn FOCUS toward 100 %."
+        },
+        {
+          "sign": "DIALOG is lit, but the guest is not in the mix.",
+          "cause": "CH ON is out, or no BUS key is lit.",
+          "remedy": "Push CH ON and BUS 1."
+        }
+      ]
+    },
+    {
+      "model": "D4N-F",
+      "name": "Automatic Mixer Focus Meter",
+      "purpose": "The D4N-F shows which microphone has the mix now. Put it where the director or the operator can see who the automatic mixer follows.",
+      "works": "It is a display and has no control. It reads the gain of the eight inputs of the D4N from the Audio Tap. The yellow screen shows the name of the input that has the mix. Each column shows one input: a lamp, a bar, its number and the value of its FOCUS knob.",
+      "controls": [
+        {
+          "name": "IN FOCUS",
+          "does": "Shows the name of the person who has the mix.",
+          "match": [
+            ".am-who"
+          ]
+        },
+        {
+          "name": "Amber lamps",
+          "does": "One lights above the input that has the mix.",
+          "match": [
+            ".am-focus-col .ir-led"
+          ]
+        },
+        {
+          "name": "Gain bars",
+          "does": "Show the gain of each input: a full bar is full gain, an empty bar is 30 dB down.",
+          "match": [
+            ".am-gain"
+          ]
+        },
+        {
+          "name": "FOCUS value",
+          "does": "Shows the FOCUS of the input in per cent.",
+          "match": [
+            ".am-focus-value"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "see if the automatic mixer follows the talk",
+          "steps": [
+            "Let one person talk.",
+            "Look at the name on the yellow screen.",
+            "Make sure that this bar is full and the others are low.",
+            "Do the same with each person."
+          ],
+          "result": "The screen shows each name in turn, soon after the person starts."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The screen shows the wrong person.",
+          "cause": "That microphone hears the talker louder than the correct one.",
+          "remedy": "Move the microphones apart, or lower the WEIGHT of the wrong one."
+        },
+        {
+          "sign": "Two bars are half full.",
+          "cause": "Two people talk at the same time and share the gain.",
+          "remedy": "Nothing is wrong. When it stays so in a silence, look for noise on one input."
+        },
+        {
+          "sign": "One bar is always full.",
+          "cause": "AUTO of that input is out, so it is not in the automatic mix.",
+          "remedy": "Push AUTO on that input."
+        }
+      ]
+    }
+  ]
+}

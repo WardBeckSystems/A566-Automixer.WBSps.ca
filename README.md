@@ -83,6 +83,107 @@ focus meter beside them shows who has the mix. The crate, the flows, the API pat
 - The user asked for it (user, 2026-12-07: "a new rack called A566, an automatic multi-mic audio input for mixing
   automatically").
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### D4N Automatic Microphone Mixer
+
+#### What it is for
+
+The D4N mixes up to eight open microphones by itself. Use it for a talk show or a panel: it opens the microphone of the person who talks and holds the others down.
+
+#### How it works
+
+Each module is one input. The eight inputs share the gain of one microphone: one talker gets it all, and two equal talkers get 6 dB less each. In a silence, the last talker keeps it. The Audio Tap mixes the first channel of each flow at 48 kHz to four buses. The buses are the flows D4N BUS 1 to D4N BUS 4, one channel each.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Source screen** | Selects the flow of the microphone. The Tap uses its first channel. |
+| 2 | **DIALOG** | Lights green while somebody talks into this microphone. |
+| 3 | **GATE** | Changes the whole group between two ways to mix. Out: the inputs share the gain. Lit: a microphone opens fully or stays 15 dB down, and the last one stays open. |
+| 4 | **Bars** | The green bar shows the input from −60 to 0 dBFS. The amber bar, REDUCTION, comes from the top and shows how far the mixer turns the input down, 30 dB at most. |
+| 5 | **WEIGHT** | Gives the microphone more or less priority, −20 to +10 dB. It starts at 0 dB, and a double-click sets it back. |
+| 6 | **FOCUS** | Sets what the mixer listens to, from the whole band (0 %) to the voice (100 %). It starts at 50 % and does not change the sound. |
+| 7 | **BUS 1 to BUS 4** | Send the input to that bus. BUS 1 starts on. |
+| 8 | **CH ON** | Turns the input on or off. It starts on. |
+| 9 | **AUTO** | Puts the input in the automatic mix. Out: the input goes straight through at full level and does not affect the others. It starts on. |
+| 10 | **Tape** | Holds the name of the person. The focus meter shows the same name. |
+
+#### How to set up a panel of four guests
+
+1. Pick a microphone at each source screen.
+2. Write the name of each guest on the tape.
+3. Push CH ON and AUTO until they light.
+4. Ask each guest to talk, and look at DIALOG.
+5. Pick D4N BUS 1 as the source of a console channel.
+
+**Result:** The channel carries the voice of the person who talks, and the amber bars show the other microphones down.
+
+#### How to give the host priority
+
+1. Find the input of the host.
+2. Turn WEIGHT to +6 dB.
+3. Let the host and a guest talk together.
+
+**Result:** The bar of the host shows less REDUCTION than the bar of the guest.
+
+#### How to keep a music playback out of the automatic mix
+
+1. Pick the playback on a free input.
+2. Push AUTO until it is dark.
+3. Set its level at the player.
+
+**Result:** The playback plays at full level and does not turn the microphones down.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A guest is cut at the start of a sentence. | GATE is lit, and the microphone opens too late for a soft voice. | Push GATE to share the gain, or turn WEIGHT up. |
+| A noise opens a microphone. | The mixer listens to the whole band. | Turn FOCUS toward 100 %. |
+| DIALOG is lit, but the guest is not in the mix. | CH ON is out, or no BUS key is lit. | Push CH ON and BUS 1. |
+
+### D4N-F Automatic Mixer Focus Meter
+
+#### What it is for
+
+The D4N-F shows which microphone has the mix now. Put it where the director or the operator can see who the automatic mixer follows.
+
+#### How it works
+
+It is a display and has no control. It reads the gain of the eight inputs of the D4N from the Audio Tap. The yellow screen shows the name of the input that has the mix. Each column shows one input: a lamp, a bar, its number and the value of its FOCUS knob.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **IN FOCUS** | Shows the name of the person who has the mix. |
+| 2 | **Amber lamps** | One lights above the input that has the mix. |
+| 3 | **Gain bars** | Show the gain of each input: a full bar is full gain, an empty bar is 30 dB down. |
+| 4 | **FOCUS value** | Shows the FOCUS of the input in per cent. |
+
+#### How to see if the automatic mixer follows the talk
+
+1. Let one person talk.
+2. Look at the name on the yellow screen.
+3. Make sure that this bar is full and the others are low.
+4. Do the same with each person.
+
+**Result:** The screen shows each name in turn, soon after the person starts.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The screen shows the wrong person. | That microphone hears the talker louder than the correct one. | Move the microphones apart, or lower the WEIGHT of the wrong one. |
+| Two bars are half full. | Two people talk at the same time and share the gain. | Nothing is wrong. When it stays so in a silence, look for noise on one input. |
+| One bar is always full. | AUTO of that input is out, so it is not in the automatic mix. | Push AUTO on that input. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
