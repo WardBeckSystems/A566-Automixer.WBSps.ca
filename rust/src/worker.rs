@@ -349,15 +349,10 @@ fn set_output_levels(mixed: &mut [Vec<f64>], gains: &mut [f64; BUSES], output_de
 /// buses. It never returns.
 ///
 /// Why: the mix must run all the time, also while no face shows it. An input that gives frames in real
-/// time is the clock; without one, the wall clock is the clock (`frames`). The two steps are those of wbs_rackio
-/// `BlockWorker`; the loop is not `block_loop::run`, which would give this thread real-time priority, and this rack
-/// runs at ordinary priority.
+/// time is the clock; without one, the wall clock is the clock (`frames`). The loop is the shared one of
+/// wbs_rackio, at ordinary priority as always.
 pub(crate) fn worker() {
-    let mut worker = Worker::new(Instant::now, Opener::start("a566-open", INPUTS, AutomixClerk));
-    loop {
-        let wait = worker.pass();
-        std::thread::sleep(wait);
-    }
+    block_loop::run_at_ordinary_priority(|| Worker::new(Instant::now, Opener::start("a566-open", INPUTS, AutomixClerk)), None);
 }
 
 /// The recorded blocks of a run.
