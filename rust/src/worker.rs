@@ -12,7 +12,7 @@ use wbs_mxl::{engine, MxlFlow};
 use wbs_rackio::block_loop::{self, BlockWorker, Every, Seen};
 use wbs_rackio::lead::Lead;
 use wbs_rackio::pace::{loud_slice, Pace, MIXER_REST};
-use wbs_rackio::{lock, peaks, Reader, MAX_BLOCK, MAX_CHANNELS, RING_S};
+use wbs_rackio::{lock, peaks, Reader, MAXIMUM_BLOCK, MAXIMUM_CHANNELS, RING_SECONDS};
 
 /// One input of the worker: its flow and the read position.
 struct InputReader {
@@ -36,7 +36,7 @@ impl InputReader {
             _ => false,
         }
     }
-    /// Gives the number of new frames (maximum MAX_BLOCK). When the reader is too far behind, it jumps ahead.
+    /// Gives the number of new frames (maximum MAXIMUM_BLOCK). When the reader is too far behind, it jumps ahead.
     ///
     /// Why: the worker reads only what came since the last block. A closed flow lets the reader go.
     fn available(&mut self) -> usize {
@@ -45,17 +45,17 @@ impl InputReader {
             self.reader = None;
             return 0;
         };
-        let ring_length = reader.len().max(1);
+        let ring_length = reader.ring_length().max(1);
         let mut available = (head + ring_length - self.cursor) % ring_length;
-        if available > MAX_BLOCK {
-            self.cursor = (head + ring_length - MAX_BLOCK) % ring_length;
-            available = MAX_BLOCK;
+        if available > MAXIMUM_BLOCK {
+            self.cursor = (head + ring_length - MAXIMUM_BLOCK) % ring_length;
+            available = MAXIMUM_BLOCK;
         }
         available
     }
     /// Lets all but the newest `n` frames go. Why: what waited in an input while it was not the clock is old audio.
     fn keep(&mut self, newest: usize) {
-        if let Some((head, ring_length)) = self.reader.as_ref().and_then(|reader| reader.head().map(|head| (head, reader.len().max(1)))) {
+        if let Some((head, ring_length)) = self.reader.as_ref().and_then(|reader| reader.head().map(|head| (head, reader.ring_length().max(1)))) {
             self.cursor = (head + ring_length - newest.min(ring_length)) % ring_length;
         }
     }
@@ -69,7 +69,7 @@ impl InputReader {
         }
         let available = self.available().min(frame_count);
         let Some(reader) = &self.reader else { return Vec::new() };
-        let ring_length = reader.len().max(1);
+        let ring_length = reader.ring_length().max(1);
         let channels = reader.read(self.cursor, available);
         self.cursor = (self.cursor + available) % ring_length;
         let mut samples: Vec<f64> = channels.into_iter().next().unwrap_or_default().into_iter().map(f64::from).collect();
@@ -90,9 +90,9 @@ fn ensure_outputs() -> Vec<Arc<MxlFlow>> {
     rack_state.outputs = (0..BUSES)
         .map(|bus_index| {
             let (id, label) = (bus_flow(bus_index), bus_label(bus_index));
-            let flow = Arc::new(MxlFlow::new(&mxl_engine.shm_base_dir(), &mxl_engine.domain_id(), &id, &label, RATE, 1, RATE as usize * RING_S, 256, "rack"));
+            let flow = Arc::new(MxlFlow::new(&mxl_engine.shared_memory_base_folder(), &mxl_engine.domain_id(), &id, &label, RATE, 1, RATE as usize * RING_SECONDS, 256, "rack"));
             wbs_mxl::register_flow(flow.clone());
-            wbs_log::info("a566", &format!("writing {id} ({label})"));
+            wbs_log::information("a566", &format!("writing {id} ({label})"));
             flow
         })
         .collect();
@@ -105,7 +105,7 @@ fn make_pilots() -> Vec<Arc<MxlFlow>> {
     (0..INPUTS)
         .map(|input_index| {
             let (id, label) = (pilot_flow(input_index), format!("D4N {} PILOT", NAMES[input_index]));
-            let flow = Arc::new(MxlFlow::new(&mxl_engine.shm_base_dir(), &mxl_engine.domain_id(), &id, &label, RATE, 1, RATE as usize * RING_S, 256, "rack"));
+            let flow = Arc::new(MxlFlow::new(&mxl_engine.shared_memory_base_folder(), &mxl_engine.domain_id(), &id, &label, RATE, 1, RATE as usize * RING_SECONDS, 256, "rack"));
             wbs_mxl::register_flow(flow.clone());
             flow
         })
@@ -120,7 +120,7 @@ fn make_pilots() -> Vec<Arc<MxlFlow>> {
 fn frames(readers: &mut [InputReader], lead: &mut Lead, now: Instant) -> usize {
     let avail: Vec<Option<usize>> = readers.iter_mut().map(|reader| if reader.reader.is_some() { Some(reader.available()) } else { None }).collect();
     let was = lead.at();
-    let frame_count = lead.frames(&avail, MAX_BLOCK, now);
+    let frame_count = lead.frames(&avail, MAXIMUM_BLOCK, now);
     if let Some(clock_index) = lead.at().filter(|_| lead.at() != was) {
         readers[clock_index].keep(frame_count);
     }
@@ -274,7 +274,7 @@ impl BlockWorker for Worker {
 /// rack's is a problem, but the input is read all the same.
 fn open_input(input_index: usize, reader: &mut InputReader, problems: &mut Vec<String>) {
     match Reader::open(&reader.source) {
-        Some(opened) if (1..=MAX_CHANNELS).contains(&opened.channels()) => {
+        Some(opened) if (1..=MAXIMUM_CHANNELS).contains(&opened.channels()) => {
             if opened.rate() != RATE {
                 problems.push(format!("{}: {} Hz (the bucket runs at 48 kHz)", NAMES[input_index], opened.rate()));
             }
@@ -282,7 +282,7 @@ fn open_input(input_index: usize, reader: &mut InputReader, problems: &mut Vec<S
             lock(rack()).inputs[input_index].label = opened.label();
             reader.reader = Some(opened);
         }
-        Some(opened) => problems.push(format!("{}: {} channels (1 … {MAX_CHANNELS})", NAMES[input_index], opened.channels())),
+        Some(opened) => problems.push(format!("{}: {} channels (1 … {MAXIMUM_CHANNELS})", NAMES[input_index], opened.channels())),
         None => problems.push(format!("{}: {} not found", NAMES[input_index], reader.source)),
     }
 }
@@ -389,7 +389,7 @@ mod tests {
         const FRAMES: usize = 4800;
         let media = engine();
         let id = "wbs-a566-test-input";
-        let source = Arc::new(MxlFlow::new(&media.shm_base_dir(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
+        let source = Arc::new(MxlFlow::new(&media.shared_memory_base_folder(), &media.domain_id(), id, id, RATE, 1, 480_000, 256, "rack"));
         source.birth();
         source.set_clock_locked(false);
         wbs_mxl::register_flow(source.clone());

@@ -4,7 +4,7 @@
 //!
 //! Why a separate file: the connection to the host is one job, apart from the rack (lib.rs). lib.rs re-exports `plug`.
 
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The A566 plugin. Why: the host calls a `Plugin` for its routes and its devices.
@@ -29,7 +29,7 @@ impl Plugin for A566Plugin {
 
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
         match path {
-            "/api/a566" => Some(loads_obj(body).and_then(|body_fields| crate::post(&body_fields)).map(|reply| json_reply(&reply))),
+            "/api/a566" => Some(loads_object(body).and_then(|body_fields| crate::post(&body_fields)).map(|reply| json_reply(&reply))),
             _ => None,
         }
     }
@@ -111,34 +111,34 @@ fn hop_in(status: &serde_json::Value, bus: usize) -> Option<wbs_plugin::path::Ho
 /// a566/<n>/bus/<k>), each bus OUTPUT (a566/bus/<k>/level) and HOLD.
 ///
 /// Why: IS-07, IS-12, the API (Application Programming Interface) card and LOGIC read and set the rack through these parameters.
-pub fn params() -> Vec<wbs_plugin::params::Param> {
-    use wbs_plugin::params::Param;
+pub fn params() -> Vec<wbs_plugin::params::Parameter> {
+    use wbs_plugin::params::Parameter;
     const MODULE_NAME: &str = "a566";
     const ROUTE: &str = "/api/a566";
-    let mut parameters = vec![Param::boolean(MODULE_NAME, "a566/hold", "D4N · HOLD").read(ROUTE, "/hold").write(ROUTE, r#"{"hold": $v}"#).on_air()];
+    let mut parameters = vec![Parameter::boolean(MODULE_NAME, "a566/hold", "D4N · HOLD").read(ROUTE, "/hold").write(ROUTE, r#"{"hold": $v}"#).on_air()];
     // GATED or SHARING, each group A … C, and the OFF ATTENUATION of a closed microphone (XTM#132)
     for group in &crate::GROUPS[..crate::DUCKER] {
-        parameters.push(Param::boolean(MODULE_NAME, format!("a566/group/{group}/gated"), format!("D4N GROUP {group} · GATED")).read(ROUTE, format!("/gated/{group}")).write(ROUTE, format!(r#"{{"gated": {{"{group}": $v}}}}"#)).on_air());
+        parameters.push(Parameter::boolean(MODULE_NAME, format!("a566/group/{group}/gated"), format!("D4N GROUP {group} · GATED")).read(ROUTE, format!("/gated/{group}")).write(ROUTE, format!(r#"{{"gated": {{"{group}": $v}}}}"#)).on_air());
     }
-    parameters.push(Param::number(MODULE_NAME, "a566/gate_off", "D4N · OFF ATTENUATION", crate::GATE_OFF_RANGE[0], crate::GATE_OFF_RANGE[1], "dB", 0.5).read(ROUTE, "/gate_off_db").write(ROUTE, r#"{"gate_off_db": $v}"#));
+    parameters.push(Parameter::number(MODULE_NAME, "a566/gate_off", "D4N · OFF ATTENUATION", crate::GATE_OFF_RANGE[0], crate::GATE_OFF_RANGE[1], "dB", 0.5).read(ROUTE, "/gate_off_db").write(ROUTE, r#"{"gate_off_db": $v}"#));
     for (input_index, name) in crate::NAMES.iter().enumerate() {
         let number = input_index + 1;
         let (path_prefix, label_prefix, status_prefix) = (format!("a566/{number}"), format!("D4N {name}"), format!("/channels/{input_index}"));
         let channel_body = |key: &str| format!(r#"{{"ch": {number}, "{key}": $v}}"#);
-        parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/sens"), format!("{label_prefix} · SENSITIVITY"), crate::SENS_RANGE[0], crate::SENS_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/sens_db")).write(ROUTE, channel_body("sens_db")));
-        parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/weight"), format!("{label_prefix} · WEIGHT"), crate::WEIGHT_RANGE[0], crate::WEIGHT_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/weight_db")).write(ROUTE, channel_body("weight_db")).on_air());
-        parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/focus"), format!("{label_prefix} · FOCUS"), 0.0, 1.0, "", 0.01).read(ROUTE, format!("{status_prefix}/focus")).write(ROUTE, channel_body("focus")));
-        parameters.push(Param::number(MODULE_NAME, format!("{path_prefix}/duck"), format!("{label_prefix} · DUCK"), crate::DUCK_RANGE[0], crate::DUCK_RANGE[1], "dB", 0.5).read(ROUTE, format!("{status_prefix}/duck_db")).write(ROUTE, channel_body("duck_db")).on_air());
-        parameters.push(Param::boolean(MODULE_NAME, format!("{path_prefix}/mute"), format!("{label_prefix} · MUTE")).read(ROUTE, format!("{status_prefix}/mute")).write(ROUTE, channel_body("mute")).on_air());
-        parameters.push(Param::boolean(MODULE_NAME, format!("{path_prefix}/auto"), format!("{label_prefix} · AUTO")).read(ROUTE, format!("{status_prefix}/auto")).write(ROUTE, channel_body("auto")).on_air());
-        parameters.push(Param::options(MODULE_NAME, format!("{path_prefix}/group"), format!("{label_prefix} · GROUP"), &crate::GROUPS).read(ROUTE, format!("{status_prefix}/group")).write(ROUTE, channel_body("group")).on_air());
-        parameters.push(Param::text(MODULE_NAME, format!("{path_prefix}/input"), format!("{label_prefix} · INPUT")).read(ROUTE, format!("{status_prefix}/flow")).write(ROUTE, channel_body("flow")).on_air());
+        parameters.push(Parameter::number(MODULE_NAME, format!("{path_prefix}/sens"), format!("{label_prefix} · SENSITIVITY"), crate::SENS_RANGE[0], crate::SENS_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/sens_db")).write(ROUTE, channel_body("sens_db")));
+        parameters.push(Parameter::number(MODULE_NAME, format!("{path_prefix}/weight"), format!("{label_prefix} · WEIGHT"), crate::WEIGHT_RANGE[0], crate::WEIGHT_RANGE[1], "dB", 0.1).read(ROUTE, format!("{status_prefix}/weight_db")).write(ROUTE, channel_body("weight_db")).on_air());
+        parameters.push(Parameter::number(MODULE_NAME, format!("{path_prefix}/focus"), format!("{label_prefix} · FOCUS"), 0.0, 1.0, "", 0.01).read(ROUTE, format!("{status_prefix}/focus")).write(ROUTE, channel_body("focus")));
+        parameters.push(Parameter::number(MODULE_NAME, format!("{path_prefix}/duck"), format!("{label_prefix} · DUCK"), crate::DUCK_RANGE[0], crate::DUCK_RANGE[1], "dB", 0.5).read(ROUTE, format!("{status_prefix}/duck_db")).write(ROUTE, channel_body("duck_db")).on_air());
+        parameters.push(Parameter::boolean(MODULE_NAME, format!("{path_prefix}/mute"), format!("{label_prefix} · MUTE")).read(ROUTE, format!("{status_prefix}/mute")).write(ROUTE, channel_body("mute")).on_air());
+        parameters.push(Parameter::boolean(MODULE_NAME, format!("{path_prefix}/auto"), format!("{label_prefix} · AUTO")).read(ROUTE, format!("{status_prefix}/auto")).write(ROUTE, channel_body("auto")).on_air());
+        parameters.push(Parameter::options(MODULE_NAME, format!("{path_prefix}/group"), format!("{label_prefix} · GROUP"), &crate::GROUPS).read(ROUTE, format!("{status_prefix}/group")).write(ROUTE, channel_body("group")).on_air());
+        parameters.push(Parameter::text(MODULE_NAME, format!("{path_prefix}/input"), format!("{label_prefix} · INPUT")).read(ROUTE, format!("{status_prefix}/flow")).write(ROUTE, channel_body("flow")).on_air());
         for bus_number in 1..=crate::BUSES {
-            parameters.push(Param::boolean(MODULE_NAME, format!("{path_prefix}/bus/{bus_number}"), format!("{label_prefix} · BUS {bus_number}")).read(ROUTE, format!("{status_prefix}/buses/{}", bus_number - 1)).write(ROUTE, format!(r#"{{"ch": {number}, "buses": {{"{bus_number}": $v}}}}"#)).on_air());
+            parameters.push(Parameter::boolean(MODULE_NAME, format!("{path_prefix}/bus/{bus_number}"), format!("{label_prefix} · BUS {bus_number}")).read(ROUTE, format!("{status_prefix}/buses/{}", bus_number - 1)).write(ROUTE, format!(r#"{{"ch": {number}, "buses": {{"{bus_number}": $v}}}}"#)).on_air());
         }
     }
     for bus_number in 1..=crate::BUSES {
-        parameters.push(Param::number(MODULE_NAME, format!("a566/bus/{bus_number}/level"), format!("D4N BUS {bus_number} · OUTPUT"), crate::OUT_RANGE[0], crate::OUT_RANGE[1], "dB", 0.1)
+        parameters.push(Parameter::number(MODULE_NAME, format!("a566/bus/{bus_number}/level"), format!("D4N BUS {bus_number} · OUTPUT"), crate::OUT_RANGE[0], crate::OUT_RANGE[1], "dB", 0.1)
             .read(ROUTE, format!("/buses/{}/out_db", bus_number - 1)).write(ROUTE, format!(r#"{{"bus": {bus_number}, "out_db": $v}}"#)).on_air());
     }
     parameters
