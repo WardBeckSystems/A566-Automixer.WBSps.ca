@@ -6,106 +6,116 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-26T18:18:33Z",
-   "fingerprint": "a59ed3148b92fe4d720871dc72ad19a4ec34cd6b09d8e999f4f95607b998ea7f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "b079ecf1dae157e8f0ec5496f8fdc04cb4fcafc1",
+   "date": "2026-12-31T19:35:17Z",
+   "fingerprint": "6bb433f3876faf98931dba0d0b763b6e2c76988e87895c5c7a45166c430ad0a8",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "ce8faeed2c1e3da20246315102674b1f00565708",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "d9ba37ce3e18"
+   "dependencies": "dc41275ebec7"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "skipped",
    "why": "none listed",
-   "date": "2026-12-26T18:18:33Z",
-   "fingerprint": "a59ed3148b92fe4d720871dc72ad19a4ec34cd6b09d8e999f4f95607b998ea7f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "b079ecf1dae157e8f0ec5496f8fdc04cb4fcafc1",
+   "date": "2026-12-31T23:39:50Z",
+   "fingerprint": "6bb433f3876faf98931dba0d0b763b6e2c76988e87895c5c7a45166c430ad0a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "ce8faeed2c1e3da20246315102674b1f00565708",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "d9ba37ce3e18"
+   "dependencies": "dc41275ebec7"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "1 view(s) as stored",
-   "date": "2026-12-26T18:18:34Z",
-   "fingerprint": "a59ed3148b92fe4d720871dc72ad19a4ec34cd6b09d8e999f4f95607b998ea7f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "b079ecf1dae157e8f0ec5496f8fdc04cb4fcafc1",
+   "date": "2026-12-31T23:39:50Z",
+   "fingerprint": "6bb433f3876faf98931dba0d0b763b6e2c76988e87895c5c7a45166c430ad0a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "ce8faeed2c1e3da20246315102674b1f00565708",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "d9ba37ce3e18"
+   "dependencies": "dc41275ebec7"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "4 pages, 22 links, external skipped",
-   "date": "2026-12-26T18:18:33Z",
-   "fingerprint": "a59ed3148b92fe4d720871dc72ad19a4ec34cd6b09d8e999f4f95607b998ea7f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "b079ecf1dae157e8f0ec5496f8fdc04cb4fcafc1",
+   "why": "5 pages (built-in check: relative paths; no anchors, no outside hosts)",
+   "date": "2026-12-31T23:39:50Z",
+   "fingerprint": "6bb433f3876faf98931dba0d0b763b6e2c76988e87895c5c7a45166c430ad0a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "ce8faeed2c1e3da20246315102674b1f00565708",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "d9ba37ce3e18"
+   "dependencies": "dc41275ebec7"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-26T18:18:33Z",
-   "fingerprint": "a59ed3148b92fe4d720871dc72ad19a4ec34cd6b09d8e999f4f95607b998ea7f",
-   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
-   "moduleCommit": "b079ecf1dae157e8f0ec5496f8fdc04cb4fcafc1",
+   "date": "2026-12-31T19:35:17Z",
+   "fingerprint": "6bb433f3876faf98931dba0d0b763b6e2c76988e87895c5c7a45166c430ad0a8",
+   "shellCommit": "d7595f9c8616b9f7eef14dcadcb651ff5351822b",
+   "moduleCommit": "ce8faeed2c1e3da20246315102674b1f00565708",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "d9ba37ce3e18"
+   "dependencies": "dc41275ebec7"
   }
  },
  "sets": {
-  "d9ba37ce3e18": [
+  "dc41275ebec7": [
+   "SUB MODULE - A566.WBSps.ca/.github/complexity-baseline.json",
+   "SUB MODULE - A566.WBSps.ca/.github/workflows/complexity.yml",
    "SUB MODULE - A566.WBSps.ca/.github/workflows/links.yml",
+   "SUB MODULE - A566.WBSps.ca/.github/workflows/test.yml",
+   "SUB MODULE - A566.WBSps.ca/BLOCKS.md",
    "SUB MODULE - A566.WBSps.ca/LICENSE",
    "SUB MODULE - A566.WBSps.ca/NOTICE",
    "SUB MODULE - A566.WBSps.ca/README.md",
    "SUB MODULE - A566.WBSps.ca/TEST.md",
+   "SUB MODULE - A566.WBSps.ca/blocks.json",
    "SUB MODULE - A566.WBSps.ca/docs/bucket.png",
    "SUB MODULE - A566.WBSps.ca/docs/front.png",
    "SUB MODULE - A566.WBSps.ca/docs/pcb.png",
+   "SUB MODULE - A566.WBSps.ca/manual.json",
    "SUB MODULE - A566.WBSps.ca/midi/README.md",
    "SUB MODULE - A566.WBSps.ca/midi/profile.json",
    "SUB MODULE - A566.WBSps.ca/module-interface.json",
    "SUB MODULE - A566.WBSps.ca/module.json",
+   "SUB MODULE - A566.WBSps.ca/rust-toolchain.toml",
+   "SUB MODULE - A566.WBSps.ca/rust/Cargo.lock",
    "SUB MODULE - A566.WBSps.ca/rust/Cargo.toml",
    "SUB MODULE - A566.WBSps.ca/rust/build.rs",
    "SUB MODULE - A566.WBSps.ca/rust/examples/use_it.rs",
    "SUB MODULE - A566.WBSps.ca/rust/schema/a566-post.schema.json",
    "SUB MODULE - A566.WBSps.ca/rust/schema/a566.schema.json",
+   "SUB MODULE - A566.WBSps.ca/rust/src/allocation_tests.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/api_tests.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/automix.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/body.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/lib.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/plugin.rs",
+   "SUB MODULE - A566.WBSps.ca/rust/src/recording_tests.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/store.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/types.rs",
    "SUB MODULE - A566.WBSps.ca/rust/src/worker.rs",
@@ -116,6 +126,7 @@
    "SUB MODULE - A566.WBSps.ca/rust/tests/golden/gated-two-talkers.json",
    "SUB MODULE - A566.WBSps.ca/rust/tests/golden/hold-off.json",
    "SUB MODULE - A566.WBSps.ca/rust/tests/golden/hold-on.json",
+   "SUB MODULE - A566.WBSps.ca/rust/tests/golden/recorded-blocks.json",
    "SUB MODULE - A566.WBSps.ca/rust/tests/golden/two-talkers.json",
    "SUB MODULE - A566.WBSps.ca/test/golden/a566.json",
    "SUB MODULE - A566.WBSps.ca/test/module-test.json",
