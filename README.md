@@ -209,21 +209,7 @@ Hold the model number D4N for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#a566](https://xtm.wbsps.ca/#a566). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**D4N Automatic Microphone Mixer**
-
-1. PICK the microphone at the top screen.
-2. PUSH CH ON until the key lights.
-3. PUSH AUTO until the key lights.
-4. PICK the buses with keys 1 to 4.
-5. TURN WEIGHT up for more of the mix.
-6. WATCH DIALOG light when you talk.
-7. WATCH REDUCTION get small while you talk.
-
-**D4N-F Automatic Mixer Focus Meter**
-
-1. WATCH the amber light: who has the mix.
-2. WATCH each bar: one input's gain.
-3. WATCH a pilot tone on another meter.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 ## Controls
