@@ -112,7 +112,7 @@ export function a566Html(moduleNumber: number): string {
       <button type="button" class="wr-chon${!channel.mute ? ' lit' : ''}" data-am-key="chon" aria-pressed="${!channel.mute}" title="CH ON lit: the channel is on. Out: off the mix"${off()}><span>CH ON</span></button>
       <button type="button" class="wr-chon am-auto${channel.auto ? ' lit' : ''}" data-am-key="auto" aria-pressed="${escapeMarkup(channel.auto)}" title="AUTO in: in the automix. Out: removed from the automix, straight through at unity"${off()}><span>AUTO</span></button>
     </div>
-    ${maskingTape(amTapes, String(moduleNumber), channel.name, { cls: 'mf-name am-name' })}
+    ${maskingTape(amTapes, String(moduleNumber), channel.name, { className: 'mf-name am-name' })}
     <div class="wbs-mod-does">AUTOMIX</div>
   </section>`;
 }
