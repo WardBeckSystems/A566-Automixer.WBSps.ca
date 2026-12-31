@@ -1,0 +1,89 @@
+{
+  "patched": {
+    "flows": {
+      "wbs-a566-bus1": "31680 frames 21e58c08de22da9d",
+      "wbs-a566-bus2": "31680 frames 1332f115dd9e72e6",
+      "wbs-a566-bus3": "31680 frames 322fb3e47477aa3f",
+      "wbs-a566-bus4": "31680 frames e79303caaade40dc",
+      "wbs-a566-pilot1": "31680 frames 0fc0a799007eb096",
+      "wbs-a566-pilot2": "31680 frames 1ec6a8fcd80e72a9",
+      "wbs-a566-pilot3": "31680 frames d838f62dd0c94a0e",
+      "wbs-a566-pilot4": "31680 frames f7cd5865e9442902",
+      "wbs-a566-pilot5": "31680 frames 9f694b77d6bc5869",
+      "wbs-a566-pilot6": "31680 frames d7be603b453140dc",
+      "wbs-a566-pilot7": "31680 frames 0d41f328c2408dbc",
+      "wbs-a566-pilot8": "31680 frames 096aef85c0effb4f"
+    },
+    "channels": [
+      "\"NAME test-microphone-1\" -26.0 -22.6",
+      "\"NAME test-microphone-2\" -14.0 -7.7",
+      "\"NAME test-microphone-3\" -16.5 -3.0",
+      "\"NAME test-microphone-4\" -14.0 -3.0",
+      "\"NAME test-microphone-5\" -12.1 -0.0",
+      "\"NAME test-microphone-6\" -10.5 -120.0",
+      "\"NAME test-microphone-7\" -9.2 -5.8",
+      "\"NAME test-microphone-8\" -8.0 -15.0"
+    ],
+    "nom": "{\"A\":2.3,\"B\":2.0,\"C\":0.0}",
+    "buses": "[{\"flow\":\"wbs-a566-bus1\",\"out_db\":0.0,\"dbfs\":-7.3},{\"flow\":\"wbs-a566-bus2\",\"out_db\":0.0,\"dbfs\":-21.7},{\"flow\":\"wbs-a566-bus3\",\"out_db\":0.0,\"dbfs\":-12.1},{\"flow\":\"wbs-a566-bus4\",\"out_db\":0.0,\"dbfs\":-120.0}]",
+    "error": ""
+  },
+  "moved": {
+    "flows": {
+      "wbs-a566-bus1": "79680 frames 63607ed477fc5f86",
+      "wbs-a566-bus2": "79680 frames 254ef0faf8da669c",
+      "wbs-a566-bus3": "79680 frames a368a06019c6ce26",
+      "wbs-a566-bus4": "79680 frames a8219f67d2630fab",
+      "wbs-a566-pilot1": "79680 frames 852399b95c691cfa",
+      "wbs-a566-pilot2": "79680 frames 9f3d0dfa0942145d",
+      "wbs-a566-pilot3": "79680 frames 812d3ac61d1d9075",
+      "wbs-a566-pilot4": "79680 frames ec6dfb80503cd911",
+      "wbs-a566-pilot5": "79680 frames f31de98149a9059a",
+      "wbs-a566-pilot6": "79680 frames 845ce3c6c1b66629",
+      "wbs-a566-pilot7": "79680 frames d171ce62108a2a2b",
+      "wbs-a566-pilot8": "79680 frames bfba2d2e17d16323"
+    },
+    "channels": [
+      "\"NAME test-microphone-1\" -26.1 -23.9",
+      "\"NAME test-microphone-2\" -25.8 -20.9",
+      "\"NAME test-microphone-3\" -16.5 -3.0",
+      "\"NAME test-microphone-4\" -14.1 -3.0",
+      "\"NAME test-microphone-5\" -12.1 -0.0",
+      "\"NAME test-microphone-6\" -10.5 -8.2",
+      "\"NAME test-microphone-7\" -9.1 -6.8",
+      "\"NAME test-microphone-8\" -8.0 -15.0"
+    ],
+    "nom": "{\"A\":2.7,\"B\":2.0,\"C\":0.0}",
+    "buses": "[{\"flow\":\"wbs-a566-bus1\",\"out_db\":-10.0,\"dbfs\":-16.8},{\"flow\":\"wbs-a566-bus2\",\"out_db\":0.0,\"dbfs\":-33.5},{\"flow\":\"wbs-a566-bus3\",\"out_db\":0.0,\"dbfs\":-12.1},{\"flow\":\"wbs-a566-bus4\",\"out_db\":0.0,\"dbfs\":-120.0}]",
+    "error": ""
+  },
+  "rewired": {
+    "flows": {
+      "wbs-a566-bus1": "108481 frames b0ed268138ba3bae",
+      "wbs-a566-bus2": "108481 frames ddcbf1aa3503b1d0",
+      "wbs-a566-bus3": "108481 frames 206be97c67e1b417",
+      "wbs-a566-bus4": "108481 frames 6ca7927c08a26eef",
+      "wbs-a566-pilot1": "108481 frames fc9a4ecf26799776",
+      "wbs-a566-pilot2": "108481 frames 6a9150815947e945",
+      "wbs-a566-pilot3": "108481 frames 80c86866dcd7cda0",
+      "wbs-a566-pilot4": "108481 frames 954777dbbf95ea0c",
+      "wbs-a566-pilot5": "108481 frames 8e1f33eca68ac1c6",
+      "wbs-a566-pilot6": "108481 frames 252bcb0d3b26926c",
+      "wbs-a566-pilot7": "108481 frames 640077e5a770280c",
+      "wbs-a566-pilot8": "108481 frames 9659b7e5eb3287e7"
+    },
+    "channels": [
+      "\"NAME test-microphone-5\" -12.1 -12.6",
+      "\"NAME test-microphone-2\" -20.0 -17.3",
+      "\"\" -120.0 -120.0",
+      "\"\" -120.0 -120.0",
+      "\"NAME test-microphone-5\" -12.1 -0.0",
+      "\"NAME test-microphone-6\" -10.5 -10.8",
+      "\"NAME test-microphone-7\" -9.1 -9.4",
+      "\"NAME test-microphone-8\" -8.1 -15.0"
+    ],
+    "nom": "{\"A\":3.7,\"B\":0.0,\"C\":0.0}",
+    "buses": "[{\"flow\":\"wbs-a566-bus1\",\"out_db\":-10.0,\"dbfs\":-20.5},{\"flow\":\"wbs-a566-bus2\",\"out_db\":0.0,\"dbfs\":-35.5},{\"flow\":\"wbs-a566-bus3\",\"out_db\":0.0,\"dbfs\":-12.1},{\"flow\":\"wbs-a566-bus4\",\"out_db\":0.0,\"dbfs\":-120.0}]",
+    "error": "GUEST 1: test-missing not found"
+  }
+}

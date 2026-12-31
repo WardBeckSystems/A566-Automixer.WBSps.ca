@@ -226,6 +226,12 @@ impl Default for AutoMix {
     }
 }
 
+/// Gives the inputs that `is_in` takes, in order, in the array `room`. Why: the audio thread allocates nothing.
+fn chosen(room: &mut [usize; INPUTS], is_in: impl Fn(usize) -> bool) -> &[usize] {
+    let count = room.iter_mut().zip((0..INPUTS).filter(|input| is_in(*input))).map(|(place, input)| *place = input).count();
+    &room[..count]
+}
+
 impl AutoMix {
     /// Makes a mixer for `rate` hertz: it works out each time constant for that rate. Why: the coefficients depend on the rate.
     pub fn new(rate: u32) -> AutoMix {
@@ -278,11 +284,12 @@ impl AutoMix {
         let mut shares = self.share;
         self.gated = setup.gated;
         for group_index in 0..DUCKER {
-            let auto: Vec<usize> = (0..INPUTS).filter(|&input| group[input] == group_index && mode[input] == Mode::Auto && open[input]).collect();
+            let mut room = [0; INPUTS];
+            let auto = chosen(&mut room, |input| group[input] == group_index && mode[input] == Mode::Auto && open[input]);
             if setup.gated[group_index] {
-                self.gated_shares(group_index, &auto, setup.gate_off_decibels, hold, &mut shares);
+                self.gated_shares(group_index, auto, setup.gate_off_decibels, hold, &mut shares);
             } else {
-                self.group_shares(&auto, weights, hold, &mut shares);
+                self.group_shares(auto, weights, hold, &mut shares);
             }
         }
         for input in 0..INPUTS {
@@ -329,7 +336,8 @@ impl AutoMix {
     /// Why: a gated automixer opens and closes microphones clearly; NOM keeps the sum at the level of one open microphone.
     fn gated_shares(&mut self, group_index: usize, auto: &[usize], off_decibels: f64, hold: bool, shares: &mut [f64; INPUTS]) {
         let off = decibels_to_gain(off_decibels.clamp(GATE_OFF_RANGE[0], GATE_OFF_RANGE[1]));
-        let open: Vec<usize> = auto.iter().copied().filter(|&input| self.gate_position[input] > 0.5).collect();
+        let mut room = [0; INPUTS];
+        let open = chosen(&mut room, |input| auto.contains(&input) && self.gate_position[input] > 0.5);
         if let Some(&loudest) = open.iter().max_by(|&&first, &&second| self.gate[first].total_cmp(&self.gate[second])) {
             if self.last[group_index].is_none_or(|last| !open.contains(&last)) {
                 self.last[group_index] = Some(loudest);

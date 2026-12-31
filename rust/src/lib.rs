@@ -77,7 +77,7 @@
 //!
 //! let mut mixer = AutoMix::new(48_000);
 //! let setup = Setup::default(); // each input: AUTO, group A, on BUS 1
-//! let mut microphones = vec![Vec::new(); INPUTS]; // an empty input has no audio
+//! let mut microphones: [_; INPUTS] = Default::default(); // an empty input has no audio
 //! microphones[0] = (0..4800).map(|t| 0.1 * (t as f64 * 0.13).sin()).collect(); // HOST talks, 1 kHz
 //! microphones[1] = vec![0.0; 4800]; // SIDEKICK is open and silent
 //! let mut buses = vec![vec![0.0; 4800]; BUSES];
@@ -140,17 +140,16 @@ pub fn pilot_flow(input_index: usize) -> String {
 const PILOT_HERTZ: f64 = 1000.0;
 /// The amplitude of a pilot tone at gain 1: −18 dBFS (decibels relative to full scale).
 const PILOT_AMPLITUDE: f64 = 0.125_892_541_179_416_73;
-/// Gives a block of a pilot tone, `frame_count` frames from frame `start_frame`, its amplitude ramped from the gain
-/// `gain_start` to `gain_end` (no zipper noise).
-fn pilot_block(gain_start: f64, gain_end: f64, start_frame: u64, frame_count: usize) -> Vec<f64> {
-    (0..frame_count)
-        .map(|frame_index| {
-            let gain = gain_start + (gain_end - gain_start) * (frame_index + 1) as f64 / frame_count as f64;
-            // 48 frames are one period of 1 kHz at 48 kHz: the phase stays exact however long the Tap runs
-            let phase = ((start_frame + frame_index as u64) % (RATE as u64 / PILOT_HERTZ as u64)) as f64 * PILOT_HERTZ / RATE as f64;
-            gain * PILOT_AMPLITUDE * (std::f64::consts::TAU * phase).sin()
-        })
-        .collect()
+/// Writes a block of a pilot tone into `block`, from frame `start_frame`, its amplitude ramped from the gain `gain_start`
+/// to `gain_end` (no zipper noise).
+fn pilot_block(gain_start: f64, gain_end: f64, start_frame: u64, block: &mut [f64]) {
+    let frame_count = block.len();
+    for (frame_index, sample) in block.iter_mut().enumerate() {
+        let gain = gain_start + (gain_end - gain_start) * (frame_index + 1) as f64 / frame_count as f64;
+        // 48 frames are one period of 1 kHz at 48 kHz: the phase stays exact however long the Tap runs
+        let phase = ((start_frame + frame_index as u64) % (RATE as u64 / PILOT_HERTZ as u64)) as f64 * PILOT_HERTZ / RATE as f64;
+        *sample = gain * PILOT_AMPLITUDE * (std::f64::consts::TAU * phase).sin();
+    }
 }
 /// The sample rate of the rack, hertz. Why: the mixer and the output flows run at 48 kHz.
 const RATE: u32 = 48000;
@@ -417,6 +416,11 @@ mod tests {
     #[test]
     fn a_pilot_tone_carries_the_gain() {
         let peak = |block: &[f64]| block.iter().fold(0.0_f64, |high, sample| high.max(sample.abs()));
+        let pilot_block = |gain_start: f64, gain_end: f64, start_frame: u64, frame_count: usize| {
+            let mut block = vec![0.0; frame_count];
+            super::pilot_block(gain_start, gain_end, start_frame, &mut block);
+            block
+        };
         assert!((peak(&pilot_block(1.0, 1.0, 0, 480)) - PILOT_AMPLITUDE).abs() < 1e-9);
         assert!((peak(&pilot_block(0.5, 0.5, 0, 480)) - PILOT_AMPLITUDE / 2.0).abs() < 1e-9);
         assert_eq!(peak(&pilot_block(0.0, 0.0, 0, 480)), 0.0);
