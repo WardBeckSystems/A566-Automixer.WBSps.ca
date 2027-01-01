@@ -28,8 +28,7 @@
  */
 
 import { ELMA_KNOB } from '../../src/modules/elma-knob';
-import { racks } from '../../src/audio/engine/racks';
-import { flowOptions } from '../../src/modules/flow-options';
+import { flowOptions, heldOption } from '../../src/modules/flow-options';
 import { maskingTape, tapeStore } from '../../src/modules/masking-tape';
 
 /**
@@ -58,7 +57,8 @@ const off = () => (a566.online ? '' : ' disabled');
 function pick(channel: AmCh): string {
   // The options of the flows are made once and shared by each selector. Only the selected flow shows until it opens (XTM (Ward-Beck XTM console) #65).
   const { attribute: attributes, options: options } = flowOptions('a566', (flow) => OWN.includes(flow.id), channel.flow);
-  const lost = channel.flow && !racks.flows.some((flow) => flow.id === channel.flow) ? `<option value="${escapeMarkup(channel.flow)}" selected>${escapeMarkup(channel.label || channel.flow)}</option>` : '';
+  // a source that is not in the list stays picked: its name and GONE, never its id (src/modules/flow-options.ts, XTM issue 444)
+  const lost = heldOption('a566', channel.flow, channel.label, 8, 2).option;
   return `<select class="ir-rx-pick am-pick"${attributes} data-am-ch="${channel.ch}" data-dm-cols="8" data-dm-rows="2" aria-label="${escapeMarkup(`${channel.name} source`)}"${a566.online ? '' : ' disabled title="Start the Ward-Beck Audio Tap: it does the mixing"'}><option value="">${a566.online ? `${escapeMarkup(channel.name)} —` : 'no TAP'}</option>${lost}${options}</select>`;
 }
 
